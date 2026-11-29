@@ -14,7 +14,7 @@ workspace = true
 # The export: collection.csv inside a zip archive, as MyLongboxDB writes
 # its full exports, with the same versions and features it uses.
 csv = "1.4.0"
-zip = { version = "9.0.4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 uuid = { version = "1.28.0", default-features = false, features = ["std", "v4"] }
 # The lookup's schemas and the model's structured answers, read strictly.
 # A model answers a schema's properties in the order given, so objects
