@@ -39,6 +39,16 @@
   </branding>
 
   <releases>
+    <release version="0.5.1" date="2026-11-29">
+      <description>
+        <p>A fix for looking up several copies of one issue.</p>
+        <ul>
+          <li>Each looked-up book is kept once: a run of several copies of one issue no longer fills the review list with repeats of them</li>
+          <li>A book you discard or export while other books are still being looked up no longer comes back</li>
+          <li>The cost of a run with Claude Fable 5.2 is estimated before it starts</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-10-29">
       <description>
         <p>Copies of one issue, and their editions.</p>
