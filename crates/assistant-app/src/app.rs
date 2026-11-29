@@ -27,7 +27,7 @@ use crate::catalogue;
 use crate::config::{self, Config, ProviderChoice};
 use crate::i18n::{gettext, gettext_f};
 use crate::review::{List, ReviewMsg, ReviewPage};
-use crate::run::{Book, Run, RunPage, Status};
+use crate::run::{Book, Run, RunPage};
 use crate::session::{Session, passphrase_problem};
 use crate::setup::{self, SetupDone};
 use crate::unlock::{UnlockPage, open_key_file};
@@ -1590,36 +1590,15 @@ impl SimpleComponent for App {
                 self.toast(&error_text(&e));
             }
             AppMsg::RunEvent(event) => {
-                if let Some(run) = &mut self.run {
-                    run.apply(event);
-                    self.run_page.show(run);
-                }
+                let Some(run) = &mut self.run else {
+                    return;
+                };
+                let found = run.apply(event);
+                let replaces = run.replaces;
+                self.run_page.show(run);
                 // Each looked-up book is kept as soon as it is done; a
                 // picked candidate's takes its unsettled entry's place.
-                let (found, replaces) = self.run.as_ref().map_or((Vec::new(), None), |run| {
-                    let found = run
-                        .status
-                        .iter()
-                        .zip(&run.books)
-                        .filter_map(|(s, book)| match s {
-                            Status::Done(draft) => {
-                                let draft = draft.as_ref().clone();
-                                Some(match &book.photos {
-                                    Some((front, back)) => {
-                                        ReviewBook::with_photos(draft, front.clone(), back.clone())
-                                    }
-                                    None => ReviewBook::new(draft),
-                                })
-                            }
-                            _ => None,
-                        })
-                        .collect::<Vec<_>>();
-                    (found, run.replaces)
-                });
-                for book in found {
-                    if self.results.iter().any(|b| b.draft == book.draft) {
-                        continue;
-                    }
+                if let Some(book) = found {
                     match replaces.filter(|i| *i < self.results.len()) {
                         Some(i) => self.results[i] = book,
                         None => self.results.push(book),

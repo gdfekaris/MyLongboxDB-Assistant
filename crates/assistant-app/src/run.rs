@@ -12,7 +12,7 @@ use assistant_core::lookup::{
     Covers, Draft, Identity, LookupError, Settings, Spent, estimate_book, estimate_photo_book,
 };
 use assistant_core::queue::{Event, Item, Summary};
-use assistant_core::results::Photo;
+use assistant_core::results::{Photo, ReviewBook};
 
 use crate::i18n::{gettext, gettext_f};
 
@@ -114,7 +114,11 @@ impl Run {
         }
     }
 
-    pub fn apply(&mut self, event: Event) {
+    /// Takes in what happened to one book. A book just looked up is
+    /// returned to be kept with its photos, this once: what is kept is
+    /// the owner's to change from then on, so it is never told apart
+    /// from the run's books by comparing them.
+    pub fn apply(&mut self, event: Event) -> Option<ReviewBook> {
         match event {
             Event::Started(i) => self.set(i, Status::LookingUp),
             Event::Skipped(i) => self.set(i, Status::Skipped),
@@ -124,6 +128,18 @@ impl Run {
                 spent,
             } => {
                 self.spent.add(spent);
+                let found = match (&result, self.books.get(index)) {
+                    (Ok(draft), Some(book)) => {
+                        let draft = draft.as_ref().clone();
+                        Some(match &book.photos {
+                            Some((front, back)) => {
+                                ReviewBook::with_photos(draft, front.clone(), back.clone())
+                            }
+                            None => ReviewBook::new(draft),
+                        })
+                    }
+                    _ => None,
+                };
                 self.set(
                     index,
                     match result {
@@ -131,8 +147,10 @@ impl Run {
                         Err(e) => Status::Failed(e),
                     },
                 );
+                return found;
             }
         }
+        None
     }
 
     fn set(&mut self, index: usize, status: Status) {
@@ -415,5 +433,65 @@ mod tests {
         assert_eq!(run.lost_if_closed(), 2);
         run.finish(&Summary::default());
         assert_eq!(run.lost_if_closed(), 0);
+    }
+
+    fn found(run: &Run, index: usize, title: &str) -> Event {
+        let Item::Line(query) = &run.books[index].item else {
+            unreachable!("the run's books are typed lines");
+        };
+        let value = |key, text: &str| assistant_core::lookup::Value {
+            key,
+            text: text.into(),
+            source: None,
+            confidence: assistant_core::Confidence::High,
+            note: String::new(),
+            accepted: true,
+        };
+        Event::Finished {
+            index,
+            result: Ok(Box::new(Draft {
+                query: query.clone(),
+                identity: Identity::Identified,
+                sources: Vec::new(),
+                values: vec![value("series", "Robot Tales"), value("story_title", title)],
+                credits: Vec::new(),
+                characters: Vec::new(),
+                teams: Vec::new(),
+                story_arcs: Vec::new(),
+                research: String::new(),
+            })),
+            spent: Spent::default(),
+        }
+    }
+
+    /// Copies of one issue change each other's kept facts as they come
+    /// in, so a kept book no longer equals the one its lookup found.
+    #[test]
+    fn each_looked_up_book_is_kept_once_however_its_copies_change_it() {
+        let (queries, _) = parse_lines("Robot Tales #1\nRobot Tales #1\nRobot Tales #1", 2026);
+        let mut run = Run::new(queries.into_iter().map(Book::line).collect());
+        let mut kept: Vec<ReviewBook> = Vec::new();
+        let events = [
+            Event::Started(0),
+            Event::Started(1),
+            found(&run, 0, "The Robot Who Read Comics"),
+            Event::Started(2),
+            found(&run, 1, "The Robot Who Read"),
+            found(&run, 2, "Robots Read"),
+            Event::Skipped(7),
+        ];
+        for event in events {
+            if let Some(book) = run.apply(event) {
+                kept.push(book);
+                assistant_core::copies::share(&mut kept, 2026);
+            }
+        }
+        assert_eq!(kept.len(), 3);
+        // The copies did change one another, which is what once made
+        // each look new again.
+        let Status::Done(first) = &run.status[0] else {
+            panic!("the first book was looked up");
+        };
+        assert_ne!(&kept[0].draft, first.as_ref());
     }
 }
