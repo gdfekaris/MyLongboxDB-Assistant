@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: mylongboxdb-assistant\n"
 "Report-Msgid-Bugs-To: https://github.com/gdfekaris/MyLongboxDB-Assistant/"
 "issues\n"
-"POT-Creation-Date: 2026-10-29 14:51-0700\n"
+"POT-Creation-Date: 2026-11-29 11:15-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -212,7 +212,7 @@ msgstr ""
 #: crates/assistant-app/src/app.rs:1039 crates/assistant-app/src/app.rs:1084
 #: crates/assistant-app/src/catalogue.rs:149
 #: crates/assistant-app/src/photo_editor.rs:565
-#: crates/assistant-app/src/run.rs:242
+#: crates/assistant-app/src/run.rs:260
 msgid "_Cancel"
 msgstr ""
 
@@ -517,63 +517,63 @@ msgstr ""
 msgid "The passphrase is changed."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1683
+#: crates/assistant-app/src/app.rs:1662
 #, rust-format
 msgid "“{text}” is not a cover date, such as Apr 1990"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1723
+#: crates/assistant-app/src/app.rs:1702
 msgid "Could Not Export"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1725
+#: crates/assistant-app/src/app.rs:1704
 #, rust-format
 msgid "Nothing was exported, and the books are still here: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1741
+#: crates/assistant-app/src/app.rs:1720
 msgid "1 book was exported."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1744
+#: crates/assistant-app/src/app.rs:1723
 #, rust-format
 msgid "{count} books were exported."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1749
+#: crates/assistant-app/src/app.rs:1728
 #, rust-format
 msgid ""
 "{exported} In MyLongboxDB, choose Import Books and pick the file; it shows "
 "what will be added before anything is."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1756
+#: crates/assistant-app/src/app.rs:1735
 #, rust-format
 msgid "{unticked} values you did not tick were left out."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1760
+#: crates/assistant-app/src/app.rs:1739
 msgid "Export Saved"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1798
+#: crates/assistant-app/src/app.rs:1777
 msgid "Grand Comics Database Added"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1800
+#: crates/assistant-app/src/app.rs:1779
 #, rust-format
 msgid "{copy} Lookups check it before searching the web."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1812
+#: crates/assistant-app/src/app.rs:1791
 msgid "Could Not Add the Grand Comics Database"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1821
+#: crates/assistant-app/src/app.rs:1800
 msgid "Your copy of the Grand Comics Database is removed."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1824
+#: crates/assistant-app/src/app.rs:1803
 #, rust-format
 msgid "Your copy of the Grand Comics Database could not be removed: {why}"
 msgstr ""
@@ -1070,11 +1070,11 @@ msgstr ""
 msgid "Which series? Pick one"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:419 crates/assistant-app/src/run.rs:214
+#: crates/assistant-app/src/review.rs:419 crates/assistant-app/src/run.rs:232
 msgid "No matching issue found"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:420 crates/assistant-app/src/run.rs:215
+#: crates/assistant-app/src/review.rs:420 crates/assistant-app/src/run.rs:233
 msgid "No reliable sources found"
 msgstr ""
 
@@ -1232,72 +1232,72 @@ msgid ""
 "reviewed."
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:181
+#: crates/assistant-app/src/run.rs:199
 msgid "Waiting"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:182
+#: crates/assistant-app/src/run.rs:200
 msgid "Looking up…"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:183
+#: crates/assistant-app/src/run.rs:201
 msgid "Not looked up"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:203
+#: crates/assistant-app/src/run.rs:221
 #, rust-format
 msgid "Found: {filled} details, {review} to look at"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:211
+#: crates/assistant-app/src/run.rs:229
 #, rust-format
 msgid "Which series? {count} could be meant"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:248
+#: crates/assistant-app/src/run.rs:266
 msgid "_Look Up More Books"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:255
+#: crates/assistant-app/src/run.rs:273
 msgid "_Try Unfinished Books Again"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:262
+#: crates/assistant-app/src/run.rs:280
 msgid "_Review Results"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:328
+#: crates/assistant-app/src/run.rs:346
 msgid "Looked up"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:333
+#: crates/assistant-app/src/run.rs:351
 msgid "Needs your choice"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:336
+#: crates/assistant-app/src/run.rs:354
 msgid "Failed"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:349
+#: crates/assistant-app/src/run.rs:367
 #, rust-format
 msgid "{cost}, and some of it unknown"
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:354
+#: crates/assistant-app/src/run.rs:372
 #, rust-format
 msgid ""
 "Done: {found} looked up, {failed} failed, {skipped} not looked up. Spent "
 "{cost}."
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:366
+#: crates/assistant-app/src/run.rs:384
 #, rust-format
 msgid ""
 "Stopping: lookups already under way finish first, and are paid for. {done} "
 "of {total} books done. Spent {cost} so far."
 msgstr ""
 
-#: crates/assistant-app/src/run.rs:375
+#: crates/assistant-app/src/run.rs:393
 #, rust-format
 msgid "{done} of {total} books done. Spent {cost} so far."
 msgstr ""
