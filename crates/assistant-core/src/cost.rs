@@ -6,7 +6,7 @@ use crate::money::Picodollars;
 
 /// When the Anthropic prices below were last checked against Anthropic's
 /// published prices. Its API does not report them.
-pub const ANTHROPIC_PRICES_AS_OF: &str = "2026-10-28";
+pub const ANTHROPIC_PRICES_AS_OF: &str = "2026-11-29";
 
 /// One web search, as Anthropic charges for it: $10 per 1,000.
 pub const ANTHROPIC_SEARCH: Picodollars = Picodollars(10_000_000_000);
@@ -126,6 +126,8 @@ pub fn anthropic_price(model: &str) -> Option<Price> {
     let usual =
         |input: Picodollars, output: Picodollars| price(input, output, Picodollars(input.0 / 10));
     Some(match model {
+        // Cache reads at a fortieth of input.
+        "claude-fable-5-2" => price(per_mtok(8, 0), per_mtok(40, 0), per_mtok(0, 20)),
         "claude-fable-5-1" => price(per_mtok(10, 0), per_mtok(50, 0), per_mtok(0, 25)),
         "claude-fable-5" => usual(per_mtok(10, 0), per_mtok(50, 0)),
         // Cache reads at a twentieth of input.
@@ -291,6 +293,11 @@ mod tests {
         let haiku = anthropic_price("claude-haiku-5-5").unwrap();
         assert_eq!(haiku.cache_read, Picodollars(10_000));
         assert_eq!(haiku.cache_write, Picodollars(125_000));
+        let fable = anthropic_price("claude-fable-5-2").unwrap();
+        assert_eq!(fable.input, Picodollars(8_000_000));
+        assert_eq!(fable.output, Picodollars(40_000_000));
+        assert_eq!(fable.cache_read, Picodollars(200_000));
+        assert_eq!(fable.cache_write, Picodollars(10_000_000));
         assert_eq!(anthropic_price("claude-unknown-9"), None);
     }
 
