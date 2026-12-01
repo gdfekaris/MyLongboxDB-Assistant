@@ -582,8 +582,9 @@ fn book_content(
     top.add(&reviewed_row);
     let discard = adw::ButtonRow::builder()
         .title(gettext("Discard This Book"))
-        .css_classes(["destructive-action"])
         .build();
+    // Added to the row's own classes, which make it a button's height.
+    discard.add_css_class("destructive-action");
     {
         let emit = emit.clone();
         discard.connect_activated(move |_| emit(ReviewMsg::Discard(index)));
