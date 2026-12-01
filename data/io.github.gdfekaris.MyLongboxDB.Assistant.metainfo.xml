@@ -39,6 +39,17 @@
   </branding>
 
   <releases>
+    <release version="0.5.2" date="2026-11-30">
+      <description>
+        <p>A second look for the app, and clearer warnings about copies of one issue.</p>
+        <ul>
+          <li>A new Machine style, picked in Preferences from the main menu: a machine assistant's console in one tone between light and dark; the usual look stays the default</li>
+          <li>A copy's page says when MyLongboxDB will merge it with another copy on import although you keep it apart, since it is still the same series and number</li>
+          <li>A copy's page says when a variant left unticked makes two copies export as one edition</li>
+          <li>The Discard This Book row has its full height and its red colour</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.1" date="2026-11-29">
       <description>
         <p>A fix for looking up several copies of one issue.</p>
