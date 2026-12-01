@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use assistant_core::queue::{DEFAULT_BATCH, MAX_BATCH};
 use gtk::glib;
 
+use crate::style::Style;
+
 const GROUP: &str = "lookup";
 
 /// The two providers the app can use.
@@ -41,6 +43,8 @@ pub struct Config {
     pub model: String,
     /// The most books a run may hold.
     pub batch: usize,
+    /// How the app looks.
+    pub style: Style,
 }
 
 impl Default for Config {
@@ -49,6 +53,7 @@ impl Default for Config {
             provider: None,
             model: String::new(),
             batch: DEFAULT_BATCH,
+            style: Style::default(),
         }
     }
 }
@@ -92,14 +97,21 @@ impl Config {
             .and_then(|n| usize::try_from(n).ok())
             .filter(|n| (1..=MAX_BATCH).contains(n))
             .unwrap_or(DEFAULT_BATCH);
+        let style = file
+            .string(GROUP, "style")
+            .ok()
+            .and_then(|s| Style::from_key(&s))
+            .unwrap_or_default();
         match provider {
             Some(provider) if model_ok => Self {
                 provider: Some(provider),
                 model,
                 batch,
+                style,
             },
             _ => Self {
                 batch,
+                style,
                 ..Self::default()
             },
         }
@@ -116,6 +128,7 @@ impl Config {
             "batch",
             i32::try_from(self.batch).unwrap_or(i32::MAX),
         );
+        file.set_string(GROUP, "style", self.style.key());
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
@@ -140,6 +153,7 @@ mod tests {
             provider: Some(ProviderChoice::OpenRouter),
             model: "anthropic/claude-opus-5.5".into(),
             batch: 45,
+            style: Style::Machine,
         };
         wanted.save(&path).unwrap();
         assert_eq!(Config::load(&path), wanted);
@@ -167,6 +181,13 @@ mod tests {
         .unwrap();
         let loaded = Config::load(&path);
         assert_eq!(loaded.batch, DEFAULT_BATCH);
+        assert_eq!(loaded.style, Style::Standard);
+        // A style is kept whether or not the app is set up, and one the
+        // app does not have is the usual one.
+        std::fs::write(&path, "[lookup]\nstyle=machine\n").unwrap();
+        assert_eq!(Config::load(&path).style, Style::Machine);
+        std::fs::write(&path, "[lookup]\nstyle=neon\n").unwrap();
+        assert_eq!(Config::load(&path).style, Style::Standard);
         assert_eq!(loaded.provider, Some(ProviderChoice::Anthropic));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }

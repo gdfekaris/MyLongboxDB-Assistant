@@ -11,5 +11,6 @@ crates/assistant-app/src/review.rs
 crates/assistant-app/src/run.rs
 crates/assistant-app/src/session.rs
 crates/assistant-app/src/setup.rs
+crates/assistant-app/src/style.rs
 crates/assistant-app/src/unlock.rs
 crates/assistant-core/src/lookup/fields.rs

@@ -15,6 +15,7 @@ mod review;
 mod run;
 mod session;
 mod setup;
+mod style;
 mod unlock;
 
 const APP_ID: &str = "io.github.gdfekaris.MyLongboxDB.Assistant";

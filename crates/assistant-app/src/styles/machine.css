@@ -1,0 +1,425 @@
+/* Machine: a machine assistant's console. Gunmetal panels between light
+ * and dark, drawn with thin outlines rather than shadows, squared
+ * corners, labels and numbers in a fixed-width face, and one signal
+ * colour, cyan, for whatever is lit: what can be pressed, what is
+ * ticked, where the keyboard is. How sure a lookup is shows as a small
+ * lit readout. Nothing glows or moves behind text, which a long review
+ * is read through. */
+
+:root {
+  --m-frame: #2c343b;
+  --m-bg: #3a434c;
+  --m-panel: #46515b;
+  --m-panel-lit: #505c67;
+  --m-well: #2f373f;
+  --m-line: #6c7b88;
+  --m-line-dim: #55626d;
+  --m-ink: #eef3f6;
+  --m-cyan: #3fe0e6;
+  --m-cyan-deep: #0b3438;
+
+  --window-bg-color: var(--m-bg);
+  --window-fg-color: var(--m-ink);
+  --view-bg-color: var(--m-well);
+  --view-fg-color: var(--m-ink);
+  --card-bg-color: var(--m-panel);
+  --card-fg-color: var(--m-ink);
+  --card-shade-color: var(--m-line-dim);
+  --dialog-bg-color: var(--m-bg);
+  --dialog-fg-color: var(--m-ink);
+  --popover-bg-color: var(--m-panel);
+  --popover-fg-color: var(--m-ink);
+  --headerbar-bg-color: var(--m-frame);
+  --headerbar-fg-color: var(--m-ink);
+  --headerbar-backdrop-color: var(--m-frame);
+  --headerbar-border-color: var(--m-cyan);
+  --headerbar-shade-color: var(--m-cyan);
+  --accent-bg-color: var(--m-cyan);
+  --accent-fg-color: var(--m-cyan-deep);
+  --accent-color: var(--m-cyan);
+  --destructive-bg-color: #c9483e;
+  --destructive-fg-color: #ffffff;
+  --destructive-color: #ff8f85;
+  --success-color: #66e08f;
+  --warning-color: #ffc857;
+  --error-color: #ff8177;
+  --window-radius: 2px;
+}
+
+/* Fixed-width type for what names and counts; values and notes keep
+ * the reading face. */
+headerbar .title,
+statuspage .title,
+.heading,
+.title-1,
+.title-2,
+.title-3,
+.title-4,
+.caption-heading,
+button,
+row label.title,
+spinbutton,
+progressbar > text,
+toggle-group > toggle {
+  font-family: monospace;
+}
+
+headerbar .title,
+statuspage .title,
+.heading {
+  text-transform: uppercase;
+}
+
+/* Spacing is left off the title bar, whose title is measured without
+ * it and would be cut short. */
+.heading {
+  letter-spacing: 0.08em;
+}
+
+/* A toast is a sentence, not a label. */
+toast .heading {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* The window: a faint drafting grid, and down each edge a signal rail
+ * with a pin at every stretch, as traces run on a circuit board. They
+ * sit in the margins and behind the panels, never behind a panel's
+ * text. */
+window.background {
+  background-image:
+    linear-gradient(transparent 0, transparent 62px, var(--m-cyan) 62px, var(--m-cyan) 65px, transparent 65px),
+    linear-gradient(transparent 0, transparent 62px, var(--m-cyan) 62px, var(--m-cyan) 65px, transparent 65px),
+    linear-gradient(alpha(var(--m-cyan), 0.4), alpha(var(--m-cyan), 0.4)),
+    linear-gradient(alpha(var(--m-cyan), 0.4), alpha(var(--m-cyan), 0.4)),
+    repeating-linear-gradient(0deg, alpha(var(--m-ink), 0.035) 0, alpha(var(--m-ink), 0.035) 1px, transparent 1px, transparent 32px),
+    repeating-linear-gradient(90deg, alpha(var(--m-ink), 0.035) 0, alpha(var(--m-ink), 0.035) 1px, transparent 1px, transparent 32px);
+  background-size: 8px 128px, 8px 128px, 1px 100%, 1px 100%, auto, auto;
+  background-position: 8px 64px, calc(100% - 8px) 0, 8px 0, calc(100% - 8px) 0, 0 0, 0 0;
+  background-repeat: repeat-y, repeat-y, no-repeat, no-repeat, repeat, repeat;
+}
+
+/* The title bar: the console's frame. Under it runs a data strip, lit
+ * solid where it starts and in segments after. */
+headerbar {
+  background-image:
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    repeating-linear-gradient(90deg, alpha(var(--m-cyan), 0.6) 0, alpha(var(--m-cyan), 0.6) 14px, transparent 14px, transparent 20px);
+  background-size: 96px 3px, 100% 1px;
+  background-position: 0 100%, 0 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+
+/* A heading is tagged with a lit block, and underlined by a trace that
+ * fades as it runs out. */
+.heading {
+  padding-left: 14px;
+  padding-bottom: 5px;
+  background-image:
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(90deg, alpha(var(--m-cyan), 0.7), transparent);
+  background-size: 6px 11px, 100% 1px;
+  background-position: 0 2px, 0 100%;
+  background-repeat: no-repeat, no-repeat;
+}
+
+toast .heading {
+  padding: 0;
+  background-image: none;
+}
+
+/* Panels: outlined, squared, and flat. */
+.card,
+list.boxed-list,
+frame > border,
+frame {
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* Each panel is held by four lit corner brackets, as a frame is drawn
+ * round what a scanner has found. */
+.card,
+list.boxed-list {
+  border: 1px solid var(--m-line-dim);
+  background-image:
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(var(--m-cyan), var(--m-cyan)),
+    linear-gradient(var(--m-cyan), var(--m-cyan));
+  background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+list.boxed-list > row {
+  border-radius: 0;
+  border-bottom: 1px solid var(--m-line-dim);
+}
+
+list.boxed-list > row:last-child {
+  border-bottom: none;
+}
+
+/* The row under the pointer is marked at its edge. */
+list.boxed-list > row.activatable:hover {
+  background-color: alpha(var(--m-panel-lit), 0.6);
+  box-shadow: inset 3px 0 var(--m-cyan);
+}
+
+frame > border {
+  border: 1px solid var(--m-line);
+}
+
+/* Controls: a flat face with a lit edge. */
+button {
+  border-radius: 2px;
+  border: 1px solid var(--m-line);
+  background-color: var(--m-panel);
+}
+
+button:hover {
+  background-color: var(--m-panel-lit);
+  border-color: var(--m-cyan);
+}
+
+button:active,
+button:checked {
+  background-color: var(--m-well);
+  border-color: var(--m-cyan);
+  color: var(--m-cyan);
+}
+
+button.pill {
+  border-radius: 2px;
+  padding-left: 28px;
+  padding-right: 28px;
+}
+
+button.flat,
+headerbar button.flat,
+windowcontrols > button,
+button.image-button.flat {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+button.flat:hover {
+  border-color: var(--m-line);
+  background-color: var(--m-panel-lit);
+}
+
+button.suggested-action {
+  background-color: var(--m-cyan);
+  border-color: var(--m-cyan);
+  color: var(--m-cyan-deep);
+  font-weight: bold;
+}
+
+/* The main button has a notch cut near each end. */
+button.suggested-action.pill {
+  background-image:
+    linear-gradient(var(--m-cyan-deep), var(--m-cyan-deep)),
+    linear-gradient(var(--m-cyan-deep), var(--m-cyan-deep));
+  background-size: 3px 50%, 3px 50%;
+  background-position: 9px 50%, calc(100% - 9px) 50%;
+  background-repeat: no-repeat;
+}
+
+button.suggested-action:hover {
+  background-color: #7ff0f4;
+  border-color: #7ff0f4;
+}
+
+button.suggested-action:disabled {
+  background-color: alpha(var(--m-cyan), 0.25);
+  border-color: transparent;
+  color: alpha(var(--m-ink), 0.6);
+}
+
+button.destructive-action {
+  background-color: var(--destructive-bg-color);
+  border-color: var(--destructive-bg-color);
+  color: #ffffff;
+}
+
+row.button.destructive-action {
+  background-color: transparent;
+  color: var(--destructive-color);
+}
+
+row.button.destructive-action:hover {
+  background-color: alpha(var(--destructive-bg-color), 0.25);
+}
+
+windowcontrols > button > image {
+  border-radius: 2px;
+  background-color: var(--m-panel);
+}
+
+/* Ticks and switches: square, and lit when on. */
+check,
+radio {
+  border-radius: 2px;
+  border: 1px solid var(--m-line);
+  background-color: var(--m-well);
+}
+
+check:checked,
+radio:checked {
+  background-color: var(--m-cyan);
+  border-color: var(--m-cyan);
+  color: var(--m-cyan-deep);
+}
+
+switch {
+  border-radius: 2px;
+  border: 1px solid var(--m-line);
+  background-color: var(--m-well);
+}
+
+switch:checked {
+  background-color: alpha(var(--m-cyan), 0.35);
+  border-color: var(--m-cyan);
+}
+
+switch > slider {
+  border-radius: 1px;
+  background-color: var(--m-ink);
+}
+
+switch:checked > slider {
+  background-color: var(--m-cyan);
+}
+
+/* Wells to type into. */
+entry,
+spinbutton,
+textview,
+textview > text {
+  border-radius: 2px;
+}
+
+textview,
+textview > text {
+  background-color: var(--m-well);
+}
+
+row.entry:focus-within,
+entry:focus-within {
+  outline: 1px solid var(--m-cyan);
+  outline-offset: -1px;
+}
+
+/* How sure a lookup is, and what waits for the owner: lit readouts. */
+label.caption-heading.success,
+label.caption-heading.warning,
+label.caption-heading.error,
+label.caption.warning {
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background-color: alpha(currentColor, 0.12);
+  font-family: monospace;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Rows that say something is wrong keep their colour on the panel. */
+row.error .title {
+  color: var(--error-color);
+}
+
+/* The tab switcher on the Add page. */
+toggle-group {
+  border-radius: 2px;
+  border: 1px solid var(--m-line);
+  background-color: var(--m-well);
+}
+
+toggle-group > toggle {
+  border-radius: 1px;
+}
+
+toggle-group > toggle:checked {
+  background-color: var(--m-panel-lit);
+  color: var(--m-cyan);
+  box-shadow: inset 0 -2px var(--m-cyan);
+}
+
+/* Progress and scrolling. */
+progressbar > trough,
+progressbar > trough > progress,
+scrollbar > range > trough > slider {
+  border-radius: 0;
+}
+
+progressbar > trough {
+  background-color: var(--m-well);
+  border: 1px solid var(--m-line);
+}
+
+scrollbar > range > trough > slider {
+  background-color: var(--m-line);
+}
+
+spinner {
+  color: var(--m-cyan);
+}
+
+/* Things that come up over the window. */
+toast {
+  border-radius: 2px;
+  border: 1px solid var(--m-cyan);
+  background-color: var(--m-frame);
+  color: var(--m-ink);
+}
+
+banner > revealer > widget {
+  background-color: var(--m-frame);
+  border-bottom: 1px solid var(--warning-color);
+  color: var(--m-ink);
+}
+
+popover > contents {
+  border-radius: 2px;
+  border: 1px solid var(--m-line);
+  box-shadow: none;
+}
+
+popover modelbutton {
+  border-radius: 0;
+}
+
+popover modelbutton:hover {
+  background-color: var(--m-panel-lit);
+  color: var(--m-cyan);
+}
+
+dialog.alert sheet,
+dialog > sheet,
+floating-sheet > sheet {
+  border-radius: 2px;
+  border: 1px solid var(--m-line);
+}
+
+dialog.alert .response-area > button {
+  border-radius: 0;
+}
+
+/* Photos sit in a plain outline. */
+picture {
+  border: 1px solid var(--m-line-dim);
+}
+
+/* Text chosen with the pointer. */
+selection {
+  background-color: alpha(var(--m-cyan), 0.4);
+  color: var(--m-ink);
+}

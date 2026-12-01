@@ -30,6 +30,7 @@ use crate::review::{List, ReviewMsg, ReviewPage};
 use crate::run::{Book, Run, RunPage};
 use crate::session::{Session, passphrase_problem};
 use crate::setup::{self, SetupDone};
+use crate::style::{self, Style};
 use crate::unlock::{UnlockPage, open_key_file};
 
 /// The current year, which bounds the dates a lookup accepts.
@@ -88,6 +89,9 @@ pub enum AppMsg {
     CatalogueAdded(Result<assistant_gcd::Imported, assistant_gcd::ImportError>),
     RemoveCatalogue,
     ShowAbout,
+    Preferences,
+    /// The owner picked a style.
+    Style(Style),
 }
 
 /// Which work page is showing when the app is unlocked.
@@ -152,6 +156,8 @@ impl std::fmt::Debug for AppMsg {
             Self::CatalogueAdded(_) => "CatalogueAdded",
             Self::RemoveCatalogue => "RemoveCatalogue",
             Self::ShowAbout => "ShowAbout",
+            Self::Preferences => "Preferences",
+            Self::Style(_) => "Style",
         })
     }
 }
@@ -1196,6 +1202,7 @@ impl SimpleComponent for App {
             Some("win.catalogue"),
         );
         let about = gio::Menu::new();
+        about.append(Some(&gettext("Pr_eferences")), Some("win.preferences"));
         about.append(
             Some(&gettext("_About MyLongboxDB Assistant")),
             Some("win.about"),
@@ -1210,6 +1217,7 @@ impl SimpleComponent for App {
                 .build(),
         );
         let config = Config::load(&config::path());
+        style::apply(&gtk::prelude::WidgetExt::display(&window), config.style);
         let add = AddPage::new(&header, config.batch, this_year());
         let run_header = adw::HeaderBar::new();
         run_header.pack_end(
@@ -1409,6 +1417,7 @@ impl SimpleComponent for App {
         model.action("forget", || AppMsg::Forget);
         model.action("catalogue", || AppMsg::Catalogue);
         model.action("about", || AppMsg::ShowAbout);
+        model.action("preferences", || AppMsg::Preferences);
         model.show_start();
         model.review.show_list(&model.results);
         if let Some(why) = unreadable {
@@ -1442,6 +1451,7 @@ impl SimpleComponent for App {
                     provider: Some(provider),
                     model,
                     batch: self.config.batch,
+                    style: self.config.style,
                 };
                 match passphrase {
                     Some(passphrase) => {
@@ -1765,6 +1775,17 @@ impl SimpleComponent for App {
             AppMsg::Catalogue => self.show_catalogue(),
             AppMsg::ShowAbout => {
                 crate::about::show(&self.window, self.catalog.as_ref().map(|c| c.about()));
+            }
+            AppMsg::Preferences => {
+                let sender = sender.clone();
+                style::preferences(&self.window, self.config.style, move |style| {
+                    sender.input(AppMsg::Style(style));
+                });
+            }
+            AppMsg::Style(style) => {
+                self.config.style = style;
+                let _ = self.config.save(&config::path());
+                style::apply(&gtk::prelude::WidgetExt::display(&self.window), style);
             }
             AppMsg::CatalogueFile(file) => self.add_catalogue(&file),
             AppMsg::CatalogueProgress(step, count) => {
