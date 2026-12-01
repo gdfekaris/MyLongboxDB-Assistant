@@ -364,6 +364,15 @@ pub(crate) fn issue_ids(books: &[Book]) -> Vec<Uuid> {
         .collect()
 }
 
+/// The Edition and Issue IDs each book's row would have: copies the
+/// export gives one edition share both.
+pub(crate) fn edition_ids(books: &[Book]) -> Vec<(Uuid, Uuid)> {
+    ids(books)
+        .into_iter()
+        .map(|[_, edition, issue, _]| (edition, issue))
+        .collect()
+}
+
 fn text<T: ToString>(value: Option<T>) -> String {
     value.map(|v| v.to_string()).unwrap_or_default()
 }

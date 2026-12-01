@@ -68,6 +68,58 @@ pub fn others(books: &[ReviewBook], index: usize, this_year: u16) -> Vec<usize> 
         .unwrap_or_default()
 }
 
+/// What MyLongboxDB's import will join that the review page shows apart.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Joined {
+    /// The other books MyLongboxDB will take for this book's issue
+    /// although the owner keeps one of the two apart. It keeps one issue
+    /// for a series and number, whatever a file's ids say, and merges
+    /// into it what each row gives.
+    pub issue: usize,
+    /// The other copies this one shares an edition with in the export
+    /// only because a variant found for one of them is not ticked, and so
+    /// left out. MyLongboxDB takes copies with the same variant, printing,
+    /// and distribution for one edition unless their other details differ.
+    pub edition: usize,
+}
+
+impl Joined {
+    pub fn any(self) -> bool {
+        self.issue > 0 || self.edition > 0
+    }
+}
+
+/// What MyLongboxDB will join book `index` with on import that the owner
+/// may not mean to be joined.
+pub fn joined(books: &[ReviewBook], index: usize, this_year: u16) -> Joined {
+    let (at, exported): (Vec<usize>, Vec<_>) = books
+        .iter()
+        .enumerate()
+        .filter_map(|(i, b)| Some((i, b.draft.book(this_year)?)))
+        .unzip();
+    let Some(this) = at.iter().position(|i| *i == index) else {
+        return Joined::default();
+    };
+    let ids = crate::export::edition_ids(&exported);
+    // A variant with a name that is left out of the export.
+    let unticked = |i: usize| {
+        books[i]
+            .draft
+            .value("variant")
+            .is_some_and(|v| !v.text.is_empty() && !v.accepted)
+    };
+    let mut joined = Joined::default();
+    for (n, other) in at.iter().enumerate().filter(|(n, _)| *n != this) {
+        if ids[n].1 == ids[this].1 && (books[index].apart || books[*other].apart) {
+            joined.issue += 1;
+        }
+        if ids[n].0 == ids[this].0 && (unticked(index) || unticked(*other)) {
+            joined.edition += 1;
+        }
+    }
+    joined
+}
+
 /// Gives every group of copies the same issue facts. The facts the
 /// first copy shares with others stand; a copy whose facts differ from
 /// them, as a newly looked-up one does, adds what they lack, and where
@@ -512,6 +564,56 @@ mod tests {
         assert_eq!(text(&books[1], "story_title"), "Other title");
         let saved = crate::results::from_json(&crate::results::to_json(&books), YEAR).unwrap();
         assert!(saved[1].apart && !saved[0].apart);
+    }
+
+    #[test]
+    fn what_mylongboxdb_will_join_is_told() {
+        let mut books = vec![
+            copy("first", "direct", "Title", &[]),
+            copy("second", "direct", "Other title", &[]),
+            copy("third", "newsstand", "Title", &[]),
+        ];
+        // Copies sharing their facts, each with its edition ticked, are
+        // joined as the owner means them to be.
+        assert_eq!(joined(&books, 0, YEAR), Joined::default());
+        // A copy kept apart is still the same series and number.
+        books[1].apart = true;
+        assert_eq!(joined(&books, 1, YEAR).issue, 2);
+        assert_eq!(joined(&books, 0, YEAR).issue, 1);
+        assert_eq!(joined(&books, 2, YEAR).issue, 1);
+        // Corrected to another number, it is an issue of its own.
+        books[1].draft.query = parse_lines("Astonishing Robot Tales (1954) #2", YEAR)
+            .0
+            .remove(0);
+        assert!(!joined(&books, 1, YEAR).any());
+        assert!(!joined(&books, 0, YEAR).any());
+
+        // A variant left unticked is left out, so its copy exports as the
+        // standard cover beside it; the newsstand copy stays its own.
+        let mut books = vec![
+            copy("first", "direct", "Title", &[]),
+            copy("second", "direct", "Title", &[]),
+            copy("third", "newsstand", "Title", &[]),
+        ];
+        let mut variant = value("variant", "Foil cover", 0);
+        variant.accepted = false;
+        books[1].draft.values.push(variant);
+        assert_eq!(joined(&books, 1, YEAR).edition, 1);
+        assert_eq!(joined(&books, 0, YEAR).edition, 1);
+        assert_eq!(joined(&books, 2, YEAR), Joined::default());
+        // Ticked, it tells the two apart.
+        books[1]
+            .draft
+            .values
+            .iter_mut()
+            .find(|v| v.key == "variant")
+            .unwrap()
+            .accepted = true;
+        assert!(!joined(&books, 0, YEAR).any());
+        assert!(!joined(&books, 1, YEAR).any());
+        // A book that was not identified is joined with nothing.
+        books[0].draft.identity = Identity::NotFound;
+        assert!(!joined(&books, 0, YEAR).any());
     }
 
     #[test]

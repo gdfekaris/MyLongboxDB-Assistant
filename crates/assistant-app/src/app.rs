@@ -304,7 +304,9 @@ impl App {
     /// Shows book `i`'s page again after a change, if it is open.
     fn refresh_open_book(&self, i: usize) {
         if let Some(book) = self.results.get(i) {
-            self.review.refresh_book(i, book, &self.copies_of(i));
+            let joined = copies::joined(&self.results, i, this_year());
+            self.review
+                .refresh_book(i, book, &self.copies_of(i), joined);
         }
     }
 
@@ -482,7 +484,8 @@ impl App {
         match msg {
             ReviewMsg::Open(i) => {
                 if let Some(book) = self.results.get(i) {
-                    self.review.show_book(i, book, &self.copies_of(i));
+                    let joined = copies::joined(&self.results, i, this_year());
+                    self.review.show_book(i, book, &self.copies_of(i), joined);
                 }
             }
             ReviewMsg::Include(i, on) => {
@@ -537,6 +540,11 @@ impl App {
                 });
                 if ticked.flatten().is_some() {
                     self.save_results();
+                    // Whether its variant is ticked decides which copies
+                    // the export gives one edition, which the page says.
+                    if key == "variant" {
+                        self.refresh_open_book(i);
+                    }
                 }
             }
             ReviewMsg::AcceptEntry(i, list, n, on) => {

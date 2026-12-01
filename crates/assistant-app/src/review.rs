@@ -440,12 +440,79 @@ fn edition_label(book: &ReviewBook) -> String {
     parts.join(", ")
 }
 
+/// A row saying what MyLongboxDB's import will do that the page does
+/// not otherwise show.
+fn notice_row(title: &str, body: &str) -> adw::ActionRow {
+    let row = plain_row(title, body);
+    row.set_subtitle_lines(0);
+    row.add_prefix(
+        &gtk::Image::builder()
+            .icon_name("dialog-warning-symbolic")
+            .css_classes(["warning"])
+            .build(),
+    );
+    row
+}
+
+/// What MyLongboxDB will join this copy with on import, where the owner
+/// may not mean it to: a copy kept apart that is still the same series
+/// and number, and copies told apart only by a variant that is not
+/// ticked.
+fn joined_rows(joined: copies::Joined) -> Vec<adw::ActionRow> {
+    let mut rows = Vec::new();
+    if joined.issue > 0 {
+        let how =
+            gettext("To keep them apart, correct this copy's series, start year, or issue number.");
+        let what = if joined.issue == 1 {
+            gettext(
+                "MyLongboxDB keeps one issue for a series and number, so on import this \
+                 copy's details and another copy's are merged, though one is kept apart here.",
+            )
+        } else {
+            gettext_f(
+                "MyLongboxDB keeps one issue for a series and number, so on import this \
+                 copy's details and those of {count} other copies are merged, though they \
+                 are kept apart here.",
+                &[("count", &joined.issue.to_string())],
+            )
+        };
+        rows.push(notice_row(
+            &gettext("Still One Issue in MyLongboxDB"),
+            &format!("{what} {how}"),
+        ));
+    }
+    if joined.edition > 0 {
+        let how = gettext(
+            "MyLongboxDB files such copies as one edition unless their barcodes, prices, \
+             or cover artists differ. If their covers differ, tick or edit each one's variant.",
+        );
+        let what = if joined.edition == 1 {
+            gettext(
+                "A variant that is not ticked is left out, so this copy and another export \
+                 with the same variant, printing, and distribution.",
+            )
+        } else {
+            gettext_f(
+                "A variant that is not ticked is left out, so this copy and {count} others \
+                 export with the same variant, printing, and distribution.",
+                &[("count", &joined.edition.to_string())],
+            )
+        };
+        rows.push(notice_row(
+            &gettext("Same Edition as Another Copy"),
+            &format!("{what} {how}"),
+        ));
+    }
+    rows
+}
+
 /// The other copies of the book's issue, and whether it shares the
 /// issue's facts with them.
 fn copies_group(
     index: usize,
     book: &ReviewBook,
     others: &[(usize, &ReviewBook)],
+    joined: copies::Joined,
     emit: &Emit,
 ) -> adw::PreferencesGroup {
     let g = group(&gettext("Other Copies of This Issue"));
@@ -469,6 +536,9 @@ fn copies_group(
         row.connect_activated(move |_| emit(ReviewMsg::Open(n)));
         g.add(&row);
     }
+    for row in joined_rows(joined) {
+        g.add(&row);
+    }
     g
 }
 
@@ -477,6 +547,7 @@ fn book_content(
     index: usize,
     book: &ReviewBook,
     others: &[(usize, &ReviewBook)],
+    joined: copies::Joined,
     emit: &Emit,
 ) -> gtk::Box {
     let draft: &Draft = &book.draft;
@@ -561,8 +632,8 @@ fn book_content(
 
     match &draft.identity {
         Identity::Identified => {
-            if !others.is_empty() || book.apart {
-                column.append(&copies_group(index, book, others, emit));
+            if !others.is_empty() || book.apart || joined.any() {
+                column.append(&copies_group(index, book, others, joined, emit));
             }
             let details = group(&gettext("Details"));
             details.set_description(Some(&if others.is_empty() {
@@ -905,12 +976,18 @@ impl ReviewPage {
     }
 
     /// Opens a book's page, in place of any book page already open.
-    pub fn show_book(&self, index: usize, book: &ReviewBook, others: &[(usize, &ReviewBook)]) {
+    pub fn show_book(
+        &self,
+        index: usize,
+        book: &ReviewBook,
+        others: &[(usize, &ReviewBook)],
+        joined: copies::Joined,
+    ) {
         self.root.pop_to_tag("list");
         let toolbar = adw::ToolbarView::new();
         toolbar.add_top_bar(&adw::HeaderBar::new());
         toolbar.set_content(Some(&scrolled(&book_content(
-            index, book, others, &self.emit,
+            index, book, others, joined, &self.emit,
         ))));
         let page = adw::NavigationPage::with_tag(&toolbar, &book.draft.query.to_string(), "book");
         let open = self.open.clone();
@@ -921,23 +998,29 @@ impl ReviewPage {
 
     /// Shows a book's page again after a change, where the owner had
     /// scrolled to, so editing a value does not lose their place.
-    pub fn refresh_book(&self, index: usize, book: &ReviewBook, others: &[(usize, &ReviewBook)]) {
+    pub fn refresh_book(
+        &self,
+        index: usize,
+        book: &ReviewBook,
+        others: &[(usize, &ReviewBook)],
+        joined: copies::Joined,
+    ) {
         let toolbar = self
             .root
             .find_page("book")
             .and_then(|p| p.child())
             .and_then(|c| c.downcast::<adw::ToolbarView>().ok());
         let (Some(toolbar), Some(open)) = (toolbar, self.open.get()) else {
-            return self.show_book(index, book, others);
+            return self.show_book(index, book, others, joined);
         };
         if open != index {
-            return self.show_book(index, book, others);
+            return self.show_book(index, book, others, joined);
         }
         let at = toolbar
             .content()
             .and_then(|c| c.downcast::<gtk::ScrolledWindow>().ok())
             .map_or(0.0, |s| s.vadjustment().value());
-        let content = scrolled(&book_content(index, book, others, &self.emit));
+        let content = scrolled(&book_content(index, book, others, joined, &self.emit));
         // The new page grows as it is laid out, so its place is set once
         // its scroll range is large enough to hold it.
         let handler = Rc::new(RefCell::new(None));
