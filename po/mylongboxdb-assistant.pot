@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: mylongboxdb-assistant\n"
 "Report-Msgid-Bugs-To: https://github.com/gdfekaris/MyLongboxDB-Assistant/"
 "issues\n"
-"POT-Creation-Date: 2026-11-29 11:15-0800\n"
+"POT-Creation-Date: 2026-11-30 17:01-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -179,55 +179,55 @@ msgstr ""
 msgid "{count} books to look up"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:109 crates/assistant-app/src/app.rs:1201
-#: crates/assistant-app/src/app.rs:1211
+#: crates/assistant-app/src/app.rs:113 crates/assistant-app/src/app.rs:1216
+#: crates/assistant-app/src/app.rs:1227
 msgid "Main Menu"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:244
+#: crates/assistant-app/src/app.rs:250
 msgid "1 looked-up book from before is waiting for review"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:246
+#: crates/assistant-app/src/app.rs:252
 #, rust-format
 msgid "{count} looked-up books from before are waiting for review"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:253 crates/assistant-app/src/review.rs:797
+#: crates/assistant-app/src/app.rs:259 crates/assistant-app/src/review.rs:869
 msgid "Review"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:314
+#: crates/assistant-app/src/app.rs:322
 #, rust-format
 msgid "The looked-up books could not be saved: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:388
+#: crates/assistant-app/src/app.rs:396
 #, rust-format
 msgid "Edit {field}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:397 crates/assistant-app/src/app.rs:465
-#: crates/assistant-app/src/app.rs:821 crates/assistant-app/src/app.rs:990
-#: crates/assistant-app/src/app.rs:1039 crates/assistant-app/src/app.rs:1084
+#: crates/assistant-app/src/app.rs:405 crates/assistant-app/src/app.rs:473
+#: crates/assistant-app/src/app.rs:835 crates/assistant-app/src/app.rs:1004
+#: crates/assistant-app/src/app.rs:1053 crates/assistant-app/src/app.rs:1098
 #: crates/assistant-app/src/catalogue.rs:149
 #: crates/assistant-app/src/photo_editor.rs:565
 #: crates/assistant-app/src/run.rs:260
 msgid "_Cancel"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:397
+#: crates/assistant-app/src/app.rs:405
 #: crates/assistant-app/src/photo_editor.rs:567
 msgid "_Save"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:416
+#: crates/assistant-app/src/app.rs:424
 msgid ""
 "One book is still being looked up. It is lost if you close now, with what "
 "its lookup has cost so far. Books already looked up are kept for review."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:421
+#: crates/assistant-app/src/app.rs:429
 #, rust-format
 msgid ""
 "{count} books are still waiting or being looked up. They are lost if you "
@@ -235,36 +235,36 @@ msgid ""
 "looked up are kept for review."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:428
+#: crates/assistant-app/src/app.rs:436
 msgid "Stop Looking Up?"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:434
+#: crates/assistant-app/src/app.rs:442
 msgid "_Keep Looking Up"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:435
+#: crates/assistant-app/src/app.rs:443
 msgid "_Close Anyway"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:458
+#: crates/assistant-app/src/app.rs:466
 msgid "Discard This Book?"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:460
+#: crates/assistant-app/src/app.rs:468
 msgid ""
 "Its looked-up details are deleted. Looking it up again costs as much again."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:466
+#: crates/assistant-app/src/app.rs:474
 msgid "_Discard"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:505
+#: crates/assistant-app/src/app.rs:514
 msgid "Grades run from 0.5 to 10.0, in tenths, such as 9.4"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:607
+#: crates/assistant-app/src/app.rs:621
 msgid ""
 "Download the SQLite data dump from comics.org/download (a free account is "
 "needed), then choose the zip or the .db file here. Reading it takes a minute "
@@ -274,47 +274,47 @@ msgid ""
 "Grand Comics Database's, shared under the CC BY-SA 4.0 license."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:619
+#: crates/assistant-app/src/app.rs:633
 msgid ""
 "Lookups can check your own copy of the Grand Comics Database before they "
 "search the web, for each issue's editions, dates, prices, credits, and "
 "characters."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:626
+#: crates/assistant-app/src/app.rs:640
 msgid "Grand Comics Database"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:631 crates/assistant-app/src/app.rs:694
+#: crates/assistant-app/src/app.rs:645 crates/assistant-app/src/app.rs:708
 msgid "_Close"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:633
+#: crates/assistant-app/src/app.rs:647
 msgid "_Remove…"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:635
+#: crates/assistant-app/src/app.rs:649
 msgid "Choose a _Newer File…"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:637
+#: crates/assistant-app/src/app.rs:651
 msgid "_Choose File…"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:660
+#: crates/assistant-app/src/app.rs:674
 msgid "The file could not be opened."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:680
+#: crates/assistant-app/src/app.rs:694
 #, rust-format
 msgid "The Grand Comics Database could not be added: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:719
+#: crates/assistant-app/src/app.rs:733
 msgid "Some Books Would Not Import"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:721
+#: crates/assistant-app/src/app.rs:735
 #, rust-format
 msgid ""
 "Correct these books, or leave them out of the export:\n"
@@ -322,127 +322,127 @@ msgid ""
 "{books}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:736
+#: crates/assistant-app/src/app.rs:750
 msgid "Export"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:761
+#: crates/assistant-app/src/app.rs:775
 msgid "the export could not be made"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:791
+#: crates/assistant-app/src/app.rs:805
 #, rust-format
 msgid ""
 "With {model}, this should cost about {likely}, and at most {most}, web "
 "searches included."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:800
+#: crates/assistant-app/src/app.rs:814
 #, rust-format
 msgid "The cost with {model} is not known in advance."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:806
+#: crates/assistant-app/src/app.rs:820
 #, rust-format
 msgid "{cost} Type your passphrase to start."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:812
+#: crates/assistant-app/src/app.rs:826
 msgid "Look Up 1 Book?"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:814
+#: crates/assistant-app/src/app.rs:828
 #, rust-format
 msgid "Look Up {count} Books?"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:822
+#: crates/assistant-app/src/app.rs:836
 msgid "_Look Up"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:826 crates/assistant-app/src/setup.rs:414
+#: crates/assistant-app/src/app.rs:840 crates/assistant-app/src/setup.rs:414
 #: crates/assistant-app/src/unlock.rs:40
 msgid "Passphrase"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:876
+#: crates/assistant-app/src/app.rs:890
 msgid "There is no key for this provider; set the app up again."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:968
+#: crates/assistant-app/src/app.rs:982
 msgid "New passphrase"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:972
+#: crates/assistant-app/src/app.rs:986
 msgid "New passphrase again"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:982
+#: crates/assistant-app/src/app.rs:996
 msgid "Change Passphrase"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:983
+#: crates/assistant-app/src/app.rs:997
 msgid "At least 12 characters, typed twice."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:991
+#: crates/assistant-app/src/app.rs:1005
 msgid "C_hange"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1031
+#: crates/assistant-app/src/app.rs:1045
 msgid "Remove the Saved Key?"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1033
+#: crates/assistant-app/src/app.rs:1047
 msgid ""
 "The encrypted key file is deleted, and you set the app up again with a key. "
 "The key itself stays valid at your provider until you revoke it there."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1040 crates/assistant-app/src/app.rs:1085
+#: crates/assistant-app/src/app.rs:1054 crates/assistant-app/src/app.rs:1099
 msgid "_Remove"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1076
+#: crates/assistant-app/src/app.rs:1090
 msgid "Remove Your Copy of the Grand Comics Database?"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1078
+#: crates/assistant-app/src/app.rs:1092
 msgid ""
 "Its index is deleted, and lookups search the web alone. You can add it again "
 "from the dump at any time."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1098
+#: crates/assistant-app/src/app.rs:1112
 msgid "The passphrase is wrong, or the key file is damaged."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1100
+#: crates/assistant-app/src/app.rs:1114
 msgid "The key file was saved by a newer version of the app."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1102
+#: crates/assistant-app/src/app.rs:1116
 msgid "The system could not supply random numbers."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1106
+#: crates/assistant-app/src/app.rs:1120
 #, rust-format
 msgid "The key file could not be read or saved: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1128
+#: crates/assistant-app/src/app.rs:1142
 msgid "the limit on network ports"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1131
+#: crates/assistant-app/src/app.rs:1145
 msgid "the limits on changing files and on network ports"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1135
+#: crates/assistant-app/src/app.rs:1149
 msgid "the filter on kinds of network connection"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1147
+#: crates/assistant-app/src/app.rs:1161
 #, rust-format
 msgid ""
 "This system does not support some of the app's own protections: {missing}. "
@@ -450,130 +450,134 @@ msgid ""
 msgstr ""
 
 #. Translators: joins two protections in the list above.
-#: crates/assistant-app/src/app.rs:1149
+#: crates/assistant-app/src/app.rs:1163
 msgid " and "
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1164
+#: crates/assistant-app/src/app.rs:1178
 msgid "MyLongboxDB Assistant"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1179
+#: crates/assistant-app/src/app.rs:1193
 msgid "_Lock"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1181
+#: crates/assistant-app/src/app.rs:1195
 msgid "Change _Passphrase…"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1184
+#: crates/assistant-app/src/app.rs:1198
 msgid "_Set Up Again…"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1185
+#: crates/assistant-app/src/app.rs:1199
 msgid "_Remove Saved Key…"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1187
+#: crates/assistant-app/src/app.rs:1201
 msgid "_Grand Comics Database…"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1192
+#: crates/assistant-app/src/app.rs:1205
+msgid "Pr_eferences"
+msgstr ""
+
+#: crates/assistant-app/src/app.rs:1207
 msgid "_About MyLongboxDB Assistant"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1222
+#: crates/assistant-app/src/app.rs:1238
 msgid "_Review"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1237
+#: crates/assistant-app/src/app.rs:1253
 msgid "_Dismiss"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1408
+#: crates/assistant-app/src/app.rs:1425
 #, rust-format
 msgid "The saved looked-up books could not be read and were set aside: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1456
+#: crates/assistant-app/src/app.rs:1474
 #, rust-format
 msgid "Your choices could not be saved: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1467
+#: crates/assistant-app/src/app.rs:1485
 #, rust-format
 msgid "The key could not be saved: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1517
+#: crates/assistant-app/src/app.rs:1535
 msgid "Locked after a quarter of an hour unused."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1525
+#: crates/assistant-app/src/app.rs:1543
 msgid "Unlock first, then change the passphrase."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1541
+#: crates/assistant-app/src/app.rs:1559
 msgid "The passphrase is changed."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1662
+#: crates/assistant-app/src/app.rs:1680
 #, rust-format
 msgid "“{text}” is not a cover date, such as Apr 1990"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1702
+#: crates/assistant-app/src/app.rs:1720
 msgid "Could Not Export"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1704
+#: crates/assistant-app/src/app.rs:1722
 #, rust-format
 msgid "Nothing was exported, and the books are still here: {why}"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1720
+#: crates/assistant-app/src/app.rs:1738
 msgid "1 book was exported."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1723
+#: crates/assistant-app/src/app.rs:1741
 #, rust-format
 msgid "{count} books were exported."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1728
+#: crates/assistant-app/src/app.rs:1746
 #, rust-format
 msgid ""
 "{exported} In MyLongboxDB, choose Import Books and pick the file; it shows "
 "what will be added before anything is."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1735
+#: crates/assistant-app/src/app.rs:1753
 #, rust-format
 msgid "{unticked} values you did not tick were left out."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1739
+#: crates/assistant-app/src/app.rs:1757
 msgid "Export Saved"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1777
+#: crates/assistant-app/src/app.rs:1806
 msgid "Grand Comics Database Added"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1779
+#: crates/assistant-app/src/app.rs:1808
 #, rust-format
 msgid "{copy} Lookups check it before searching the web."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1791
+#: crates/assistant-app/src/app.rs:1820
 msgid "Could Not Add the Grand Comics Database"
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1800
+#: crates/assistant-app/src/app.rs:1829
 msgid "Your copy of the Grand Comics Database is removed."
 msgstr ""
 
-#: crates/assistant-app/src/app.rs:1803
+#: crates/assistant-app/src/app.rs:1832
 #, rust-format
 msgid "Your copy of the Grand Comics Database could not be removed: {why}"
 msgstr ""
@@ -1035,8 +1039,8 @@ msgid "Your own value"
 msgstr ""
 
 #: crates/assistant-app/src/review.rs:314
-#: crates/assistant-app/src/review.rs:490
-#: crates/assistant-app/src/review.rs:863
+#: crates/assistant-app/src/review.rs:561
+#: crates/assistant-app/src/review.rs:935
 msgid "Include in the export"
 msgstr ""
 
@@ -1095,137 +1099,184 @@ msgstr ""
 msgid "newsstand"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:451
-msgid "Other Copies of This Issue"
+#: crates/assistant-app/src/review.rs:465
+msgid ""
+"To keep them apart, correct this copy's series, start year, or issue number."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:453
-msgid "Share the Issue's Details"
+#: crates/assistant-app/src/review.rs:468
+msgid ""
+"MyLongboxDB keeps one issue for a series and number, so on import this "
+"copy's details and another copy's are merged, though one is kept apart here."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:455
-msgid "Copies of one issue have the same details; only their editions differ"
+#: crates/assistant-app/src/review.rs:473
+#, rust-format
+msgid ""
+"MyLongboxDB keeps one issue for a series and number, so on import this "
+"copy's details and those of {count} other copies are merged, though they are "
+"kept apart here."
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:480
+msgid "Still One Issue in MyLongboxDB"
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:486
+msgid ""
+"MyLongboxDB files such copies as one edition unless their barcodes, prices, "
+"or cover artists differ. If their covers differ, tick or edit each one's "
+"variant."
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:491
+msgid ""
+"A variant that is not ticked is left out, so this copy and another export "
+"with the same variant, printing, and distribution."
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:496
+#, rust-format
+msgid ""
+"A variant that is not ticked is left out, so this copy and {count} others "
+"export with the same variant, printing, and distribution."
 msgstr ""
 
 #: crates/assistant-app/src/review.rs:502
-#: crates/assistant-app/src/review.rs:872
+msgid "Same Edition as Another Copy"
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:518
+msgid "Other Copies of This Issue"
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:520
+msgid "Share the Issue's Details"
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:522
+msgid "Copies of one issue have the same details; only their editions differ"
+msgstr ""
+
+#: crates/assistant-app/src/review.rs:573
+#: crates/assistant-app/src/review.rs:944
 msgid "Reviewed"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:503
+#: crates/assistant-app/src/review.rs:574
 msgid "Tick once you have looked this book over"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:513
+#: crates/assistant-app/src/review.rs:584
 msgid "Discard This Book"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:525
+#: crates/assistant-app/src/review.rs:597
 msgid "Front cover"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:526
+#: crates/assistant-app/src/review.rs:598
 msgid "Back cover"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:542
+#: crates/assistant-app/src/review.rs:614
 msgid "Your Photos"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:567
+#: crates/assistant-app/src/review.rs:639
 msgid "Details"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:569
+#: crates/assistant-app/src/review.rs:641
 msgid "Ticked values go into the export; unticked ones are left out."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:572
+#: crates/assistant-app/src/review.rs:644
 msgid ""
 "Ticked values go into the export; unticked ones are left out. These are the "
 "issue's, so ticking or editing one here does the same for the other copies."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:577
+#: crates/assistant-app/src/review.rs:649
 msgid "This Copy's Edition"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:579
+#: crates/assistant-app/src/review.rs:651
 msgid ""
 "This copy's own: which cover and printing it is, and its prices and barcode."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:599
+#: crates/assistant-app/src/review.rs:671
 msgid "Credits"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:600
+#: crates/assistant-app/src/review.rs:672
 msgid "Characters"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:601
+#: crates/assistant-app/src/review.rs:673
 msgid "Teams"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:602
+#: crates/assistant-app/src/review.rs:674
 msgid "Story arcs"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:627
+#: crates/assistant-app/src/review.rs:699
 msgid "Blank fields"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:628
+#: crates/assistant-app/src/review.rs:700
 msgid "Left blank by the lookup; you can fill them in"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:644
+#: crates/assistant-app/src/review.rs:716
 msgid "Which Series Did You Mean?"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:646
+#: crates/assistant-app/src/review.rs:718
 msgid "Picking one looks the book up again as that series, at the usual cost."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:663
+#: crates/assistant-app/src/review.rs:735
 msgid "Look Up This One"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:676
+#: crates/assistant-app/src/review.rs:748
 msgid "Check the line's series and number, or look it up again later."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:685
+#: crates/assistant-app/src/review.rs:757
 msgid "Sources"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:686
+#: crates/assistant-app/src/review.rs:758
 msgid "The pages the lookup cited, shown as text"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:694
+#: crates/assistant-app/src/review.rs:766
 msgid "Data from the Grand Comics Database, CC BY-SA 4.0"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:713
+#: crates/assistant-app/src/review.rs:785
 msgid "Research notes"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:779
+#: crates/assistant-app/src/review.rs:851
 msgid "_Export…"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:784
+#: crates/assistant-app/src/review.rs:856
 msgid "_Add Books"
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:887
+#: crates/assistant-app/src/review.rs:959
 #, rust-format
 msgid ""
 "1 looked-up book, {included} included in the export, {reviewed} reviewed."
 msgstr ""
 
-#: crates/assistant-app/src/review.rs:895
+#: crates/assistant-app/src/review.rs:967
 #, rust-format
 msgid ""
 "{count} looked-up books, {included} included in the export, {reviewed} "
@@ -1445,6 +1496,32 @@ msgstr ""
 
 #: crates/assistant-app/src/setup.rs:465
 msgid "Save"
+msgstr ""
+
+#. Translators: the app's usual look.
+#: crates/assistant-app/src/style.rs:45
+msgid "Standard"
+msgstr ""
+
+#. Translators: a look styled after a machine's console.
+#: crates/assistant-app/src/style.rs:47
+msgid "Machine"
+msgstr ""
+
+#: crates/assistant-app/src/style.rs:94
+msgid "Style"
+msgstr ""
+
+#: crates/assistant-app/src/style.rs:95
+msgid "How the app looks"
+msgstr ""
+
+#: crates/assistant-app/src/style.rs:107
+msgid "Appearance"
+msgstr ""
+
+#: crates/assistant-app/src/style.rs:113
+msgid "Preferences"
 msgstr ""
 
 #: crates/assistant-app/src/unlock.rs:53
