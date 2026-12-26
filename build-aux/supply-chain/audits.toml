@@ -67,6 +67,12 @@ criteria = "safe-to-deploy"
 delta = "0.2.16 -> 0.2.17"
 notes = "Metadata, lint config, docs, and UI-test expectations only; macro expansion unchanged."
 
+[[audits.pin-project-lite]]
+who = "gdfekaris <gdfekaris@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.2.17 -> 0.2.19"
+notes = "Soundness fixes in the declarative macros only: PinnedDrop is now refused together with project_replace, for another type, or beside a handwritten Drop hidden by cfg; the no-Drop check covers unsized types; #[project(!Unpin)] accepts only Unpin. Adds a method-less unsafe marker trait (GeneratedDrop) implemented only by the generated destructor and used for compile-time checks in code that is never called; the one runtime unsafe (Pin::new_unchecked in the generated drop) is unchanged. No build script, no new dependencies, no I/O. Remainder is docs, lint config, and tests."
+
 [[audits.rand_core]]
 who = "gdfekaris <gdfekaris@gmail.com>"
 criteria = "safe-to-deploy"
