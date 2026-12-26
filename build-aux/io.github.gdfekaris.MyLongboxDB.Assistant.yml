@@ -121,8 +121,11 @@ modules:
       - cargo --offline test --release --locked -p assistant-media --features heic
         -- --include-ignored
       # The SDK has a libheif of its own, which reads HEVC through plugins;
-      # the tests must have used the one above instead.
-      - ldd target/release/deps/assistant_media-* | grep 'libheif.so.1 => /app/lib/'
+      # the tests must have used the one above instead. The test program
+      # is found by name, as where Cargo puts it has changed between
+      # versions.
+      - find target/release -type f -executable -name 'assistant_media-*' -exec ldd {} +
+        | grep 'libheif.so.1 => /app/lib/'
     sources:
       - type: dir
         path: ..
