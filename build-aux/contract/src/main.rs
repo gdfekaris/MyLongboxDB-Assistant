@@ -6,6 +6,11 @@
 //! already has every series and name it gives, and fails unless each
 //! row joins the series and each name the entry the collection has,
 //! rather than adding one of its own.
+//!
+//! Last it reads the values file the Assistant wrote for the export's
+//! copies with MyLongboxDB's own reader, and fails unless every row adds
+//! a value, the collection then shows each copy's value and source as
+//! written, and reading the file again adds nothing.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Read;
@@ -14,7 +19,7 @@ use std::process::ExitCode;
 use mylongbox_core::{
     BookEntry, Category, CharacterId, CoverPhoto, CreatorId, Database, Date, ImportOutcome,
     ImportSettings, ImportSource, IssueNumber, LookupId, Role, SeriesChoice, StoryArcId, TeamId,
-    split_list,
+    ValueOutcome, ValuesFile, split_list,
 };
 
 /// Columns whose cells MyLongboxDB fills itself, or writes otherwise.
@@ -355,6 +360,66 @@ fn arrived(column: &str, written: &str, exported: &str) -> bool {
     }
 }
 
+/// Reads the values file beside the export into `db`, which holds the
+/// export's copies, and says what went otherwise than a values file
+/// should.
+fn values_arrive(db: &Database, export: &std::path::Path, copies: usize) -> Vec<String> {
+    let path = export.with_file_name("assistant-values.csv");
+    let read = || -> Result<Vec<String>, String> {
+        let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+        let written = rows(&bytes)?;
+        let file = ValuesFile::open(&path).map_err(|e| e.to_string())?;
+        let today = Date::new(2026, 1, 1).map_err(|e| e.to_string())?;
+        let mut problems = Vec::new();
+        if file.len() != copies || written.len() != copies {
+            problems.push(format!("{} values for {copies} copies", file.len()));
+        }
+        for (pass, wanted) in [ValueOutcome::Added, ValueOutcome::AlreadyRecorded]
+            .into_iter()
+            .enumerate()
+        {
+            let report = db
+                .update_values_from_file(&file, today)
+                .map_err(|e| e.to_string())?;
+            for row in &report.rows {
+                if row.outcome != wanted {
+                    problems.push(format!(
+                        "reading {}, line {} {}: {:?}",
+                        pass + 1,
+                        row.line,
+                        row.label,
+                        row.outcome
+                    ));
+                }
+            }
+        }
+        let mut exported_csv = Vec::new();
+        db.export_csv(None, &mut exported_csv, false)
+            .map_err(|e| e.to_string())?;
+        let exported = rows(&exported_csv)?;
+        for (copy, row) in &written {
+            let back = exported.get(copy);
+            let cell = |name: &str| back.and_then(|r| r.get(name)).map_or("", String::as_str);
+            // One entry, as the second reading added none: the date,
+            // the amount, the currency, and the source.
+            let entry = split_list(cell("Value History"), '|');
+            let wanted = [&row["Date"], &row["Value"], &row["Currency"], &row["Source"]];
+            if cell("Current Value") != row["Value"]
+                || cell("Current Value Currency") != row["Currency"]
+                || entry.iter().collect::<Vec<_>>() != wanted
+            {
+                problems.push(format!(
+                    "copy {copy}: wrote {wanted:?}, MyLongboxDB has {:?} | {:?}",
+                    cell("Current Value"),
+                    cell("Value History")
+                ));
+            }
+        }
+        Ok(problems)
+    };
+    read().unwrap_or_else(|e| vec![format!("{}: {e}", path.display())])
+}
+
 fn check(path: &std::path::Path) -> Result<usize, Vec<String>> {
     let fail = |e: &dyn std::fmt::Display| vec![format!("{}: {e}", path.display())];
     let mut archive = zip::ZipArchive::new(std::fs::File::open(path).map_err(|e| fail(&e))?)
@@ -422,6 +487,7 @@ fn check(path: &std::path::Path) -> Result<usize, Vec<String>> {
         }
     }
     problems.extend(joins_the_collection(path, &settings, &written).unwrap_or_else(|e| vec![e]));
+    problems.extend(values_arrive(&db, path, written.len()));
     let photos = archive
         .file_names()
         .filter(|n| n.as_ref().is_ok_and(|n| n.starts_with("images/")))
@@ -453,7 +519,10 @@ fn main() -> ExitCode {
     for path in paths {
         let path = std::path::Path::new(&path);
         match check(path) {
-            Ok(n) => println!("{}: all {n} rows imported as written", path.display()),
+            Ok(n) => println!(
+                "{}: all {n} rows imported as written, and their values added",
+                path.display()
+            ),
             Err(problems) => {
                 failed = true;
                 for p in problems {

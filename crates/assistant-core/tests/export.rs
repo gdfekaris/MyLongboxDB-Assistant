@@ -2,11 +2,13 @@
 //! fills, and checks the export reads back as written. CI also hands the
 //! file to MyLongboxDB's own import, at the release pinned in the
 //! workflow, which must take every row: set `ASSISTANT_CONTRACT_OUT` to a
-//! folder to have the export written there.
+//! folder to have the export written there, and beside it a values file
+//! for the export's copies, which MyLongboxDB's own reader must take too.
 
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
 
+use assistant_core::values::{Basis, ValueRow, read_export, write_values_file};
 use assistant_core::{
     Appearance, ArcPart, Barcode, Binding, Book, COLUMNS, Category, CoverDate, Credit, Date,
     Distribution, Grade, GradeType, Isbn, IssueNumber, Jpeg, MagazineFormat, PartialDate, Role,
@@ -408,9 +410,33 @@ fn writes_the_export_for_mylongboxdb_to_import() {
     };
     let (bytes, _) = written();
     std::fs::create_dir_all(&folder).unwrap();
-    std::fs::write(
-        std::path::Path::new(&folder).join("assistant-export.zip"),
-        bytes,
-    )
-    .unwrap();
+    let folder = std::path::Path::new(&folder);
+    std::fs::write(folder.join("assistant-export.zip"), &bytes).unwrap();
+
+    // A value for every copy of that export, of each basis and with
+    // amounts of each shape, for MyLongboxDB's own reader.
+    let collection = read_export(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(collection.notes, []);
+    let date = "2027-01-05".parse().unwrap();
+    let rows: Vec<ValueRow<'_>> = collection
+        .copies
+        .iter()
+        .zip(
+            [(18_000, 28_000), (150, 450), (0, 0), (246_400, 360_000)]
+                .iter()
+                .cycle(),
+        )
+        .zip(Basis::ALL.iter().cycle())
+        .map(|((copy, &(low_cents, high_cents)), &basis)| ValueRow {
+            copy,
+            date,
+            low_cents,
+            high_cents,
+            basis,
+        })
+        .collect();
+    assert_eq!(rows.len(), books().len());
+    let mut values = Vec::new();
+    write_values_file(&rows, &mut values).unwrap();
+    std::fs::write(folder.join("assistant-values.csv"), values).unwrap();
 }
