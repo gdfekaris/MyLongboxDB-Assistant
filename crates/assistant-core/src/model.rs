@@ -89,6 +89,23 @@ impl GradeType {
     }
 }
 
+code_enum! {
+    /// How a signature on a copy is known to be real, as MyLongboxDB
+    /// records it.
+    pub enum Verification {
+        Unverified = "unverified",
+        /// The owner saw the book signed.
+        Witnessed = "witnessed",
+        Coa = "coa",
+        Jsa = "jsa",
+        CgcSignatureSeries = "cgc_ss",
+        CgcJsa = "cgc_jsa",
+        CbcsWitnessed = "cbcs_witnessed",
+        Cbcs = "cbcs",
+        Pgx = "pgx",
+    }
+}
+
 /// A grade from 0.5 to 10.0 in steps of 0.1, held in tenths. Copied from
 /// MyLongboxDB's core, whose import reads the same forms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

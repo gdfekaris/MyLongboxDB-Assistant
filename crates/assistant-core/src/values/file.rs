@@ -1,0 +1,194 @@
+//! The values file: a CSV naming copies by their ids, each row a dated
+//! value, which MyLongboxDB reads to add an entry to each copy's value
+//! history.
+//!
+//! MyLongboxDB keeps one amount for an entry and a line of text saying
+//! where it came from. The amount written is the high end of a copy's
+//! range, and the text says what the range is and what it rests on.
+
+use std::fmt;
+use std::io::Write;
+
+use crate::date::Date;
+use crate::export::FORMULA_STARTS;
+use crate::money::cents_string;
+
+use super::collection::OwnedCopy;
+
+/// The longest source MyLongboxDB takes, in characters.
+pub const MAX_SOURCE: usize = 500;
+
+/// The columns written. MyLongboxDB reads the first five by name and
+/// passes over the rest, which say which book a row is to someone
+/// reading the file.
+pub const VALUE_COLUMNS: [&str; 10] = [
+    "Copy ID",
+    "Date",
+    "Value",
+    "Currency",
+    "Source",
+    "Series",
+    "Issue Number",
+    "Variant",
+    "Grade",
+    "Grade Type",
+];
+
+/// What a range rests on, strongest first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Basis {
+    /// Completed sales of this edition at this grade.
+    Sold,
+    /// Completed sales, read across from nearby grades or from another
+    /// edition of the issue.
+    Interpolated,
+    /// Only what dealers ask, which is more than books sell for.
+    Asking,
+    /// No sales or listings; judged from comparable books.
+    Estimate,
+}
+
+impl Basis {
+    pub const ALL: [Self; 4] = [Self::Sold, Self::Interpolated, Self::Asking, Self::Estimate];
+
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Sold => "sold",
+            Self::Interpolated => "interpolated",
+            Self::Asking => "asking",
+            Self::Estimate => "estimate",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|basis| basis.code() == code)
+    }
+
+    /// The basis as a value's source names it.
+    const fn words(self) -> &'static str {
+        match self {
+            Self::Sold => "Sold listings",
+            Self::Interpolated => "Sold listings at nearby grades",
+            Self::Asking => "Asking prices",
+            Self::Estimate => "Estimate, no sales found",
+        }
+    }
+}
+
+/// Cents as dollars the way a person writes them: `$1,250`, or
+/// `$1,250.50` when there are cents.
+pub fn dollars(cents: i64) -> String {
+    let cents = cents.max(0);
+    let digits = (cents / 100).to_string();
+    let mut whole = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            whole.push(',');
+        }
+        whole.push(digit);
+    }
+    match cents % 100 {
+        0 => format!("${whole}"),
+        rest => format!("${whole}.{rest:02}"),
+    }
+}
+
+/// What a value's source says: what the range rests on, and the range
+/// the stated value is the high end of.
+pub fn source(basis: Basis, low_cents: i64, high_cents: i64) -> String {
+    format!(
+        "{}, high end of range {}-{}",
+        basis.words(),
+        dollars(low_cents),
+        dollars(high_cents)
+    )
+}
+
+/// One copy's value to write.
+#[derive(Clone, Copy, Debug)]
+pub struct ValueRow<'a> {
+    pub copy: &'a OwnedCopy,
+    /// The day the value was researched.
+    pub date: Date,
+    pub low_cents: i64,
+    pub high_cents: i64,
+    pub basis: Basis,
+}
+
+/// Why a values file could not be written.
+#[derive(Debug)]
+pub enum ValuesFileError {
+    /// The row at this place has a range that is below nothing or whose
+    /// low end is above its high end.
+    BadRange(usize),
+    /// Two rows are for one copy on one day.
+    Repeated(usize),
+    Io(std::io::Error),
+}
+
+impl fmt::Display for ValuesFileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::BadRange(row) => write!(f, "value {} has a range that cannot be", row + 1),
+            Self::Repeated(row) => write!(f, "value {} repeats an earlier one", row + 1),
+            Self::Io(e) => write!(f, "the values file could not be written: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for ValuesFileError {}
+
+impl From<std::io::Error> for ValuesFileError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+
+/// A cell a spreadsheet would read as a formula, written after a `'`,
+/// which MyLongboxDB takes off again. A series or variant name comes
+/// from a collection file, which may have been made anywhere.
+fn guarded(cell: String) -> String {
+    if cell.starts_with(FORMULA_STARTS) {
+        format!("'{cell}")
+    } else {
+        cell
+    }
+}
+
+/// Writes `rows` as a values file. Nothing is written unless every row
+/// can be.
+pub fn write_values_file(rows: &[ValueRow<'_>], out: impl Write) -> Result<(), ValuesFileError> {
+    let mut seen = std::collections::HashSet::new();
+    for (n, row) in rows.iter().enumerate() {
+        if row.low_cents < 0 || row.low_cents > row.high_cents {
+            return Err(ValuesFileError::BadRange(n));
+        }
+        if !seen.insert((row.copy.copy_id, row.date)) {
+            return Err(ValuesFileError::Repeated(n));
+        }
+    }
+    let csv_error = |e: csv::Error| ValuesFileError::Io(std::io::Error::other(e));
+    let mut csv = csv::WriterBuilder::new()
+        .terminator(csv::Terminator::CRLF)
+        .from_writer(out);
+    csv.write_record(VALUE_COLUMNS).map_err(csv_error)?;
+    for row in rows {
+        let copy = row.copy;
+        let cells = [
+            copy.copy_id.to_string(),
+            row.date.to_string(),
+            cents_string(row.high_cents),
+            "USD".to_owned(),
+            source(row.basis, row.low_cents, row.high_cents),
+            copy.series.clone(),
+            copy.number.clone(),
+            copy.variant.clone(),
+            copy.grade.map(|g| g.to_string()).unwrap_or_default(),
+            copy.grade_type.map_or("", |t| t.code()).to_owned(),
+        ];
+        csv.write_record(cells.into_iter().map(guarded))
+            .map_err(csv_error)?;
+    }
+    csv.flush()?;
+    Ok(())
+}

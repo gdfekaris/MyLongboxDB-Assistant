@@ -1,5 +1,7 @@
 //! The book record, the checks MyLongboxDB's import applies, the lookup
-//! steps, and the export writer. No interface and no network.
+//! steps, the export writer, and what valuing a collection needs: its
+//! reader, the signer premiums, and the values file. No interface and no
+//! network.
 
 #![forbid(unsafe_code)]
 
@@ -16,6 +18,7 @@ pub mod model;
 pub mod money;
 pub mod queue;
 pub mod results;
+pub mod values;
 
 pub use codes::{Barcode, Isbn};
 pub use collects::{CollectsEntry, SeriesRef, format_collects, parse_collects};
@@ -26,6 +29,6 @@ pub use issue_number::{IssueNumber, IssueNumberError};
 pub use lines::{BookQuery, LineProblem, MAX_BOOKS_PER_LINE, parse_lines};
 pub use model::{
     Appearance, ArcPart, Binding, Book, Category, Confidence, CopyInfo, Credit, Distribution,
-    EditionInfo, Grade, GradeType, IssueInfo, Jpeg, MagazineFormat, Role, SeriesInfo,
+    EditionInfo, Grade, GradeType, IssueInfo, Jpeg, MagazineFormat, Role, SeriesInfo, Verification,
 };
 pub use money::{ParsePriceError, Picodollars, cents_string, parse_cents};
