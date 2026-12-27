@@ -16,9 +16,20 @@ main menu, Grand Comics Database. The app reads it once, in a minute or
 two, into a 1.2 GB index of its own; the GCD's data is shared under the
 CC BY-SA 4.0 license.
 
-The Assistant never opens your MyLongboxDB collection. MyLongboxDB
-itself stays offline; this separate app holds the network permission
-instead, and only ever sees the photos and text you give it.
+The app can also value a collection (in development; not in 0.5.2).
+Make a full export in MyLongboxDB, open it from the main menu, Value a
+Collection, and choose which copies to value. Each is looked up for
+what it sells for, from public records of completed sales. You review
+every range with the pages it rests on, and the app writes a values
+file that MyLongboxDB reads with Update Values from a File, and a
+detail file for you with everything MyLongboxDB has no place for. The
+ranges are estimates from sold listings, not an appraisal.
+
+The Assistant never opens your MyLongboxDB collection itself.
+MyLongboxDB stays offline; this separate app holds the network
+permission instead, and sees only the photos and text you give it and
+an export you open in it yourself, of which it sends only what a price
+turns on.
 
 **Status:** 0.5.2 is the latest release. It is not on Flathub; install
 it from the Releases page as described below.
@@ -139,8 +150,24 @@ later version, but this version never contacts it.
 - **From your copy of the Grand Comics Database,** if you add one: the
   record of each issue a lookup finds in it, sent with that lookup.
   Nothing else in your copy leaves your computer.
-- **Never sent:** your MyLongboxDB collection, file names, or anything
-  about your computer beyond what any HTTPS request carries.
+- **Sent to Anthropic when you value a collection:** for each copy,
+  its series with start year and volume, publisher, kind of book,
+  issue number, cover date, variant, printing, distribution, when the
+  edition came out, binding, grade and who graded it, slab label,
+  pedigree, page quality, a collected edition's condition, and why you
+  count it a key (the `Facts` struct in
+  `crates/assistant-core/src/values/plan.rs`). Copies alike in all of
+  these share one lookup. If you answer a question a lookup asked, your
+  answer goes with that book's next lookup. If you have a signer
+  researched, the signer's name is sent, and nothing else with it.
+- **Looked up at Anthropic for values:** the model searches the web
+  and may read whole pages of sold listings from pricecharting.com
+  (the `PRICE_SITES` constant in the same file as `READ_SITES`).
+- **Never sent:** the rest of your collection: Copy IDs, what you paid
+  and to whom, where a copy is stored, your tags and notes, certificate
+  numbers, which copy a signer signed, and the export's photos; file
+  names; or anything about your computer beyond what any HTTPS request
+  carries.
 
 Use a dedicated API key for this app, in an Anthropic workspace with a
 monthly spend limit, and revoke it at the first doubt.
@@ -276,6 +303,15 @@ authors.
   contain a key. Verify with
   `cargo tree -p assistant-core -e normal | grep -E 'assistant-(keys|net)'`,
   which prints nothing.
+- **A price lookup carries only what a price turns on.** The export
+  you open is read on your computer, and the columns for what a copy
+  cost, who sold it, where it is stored, its tags, its notes, and its
+  certificate numbers are never taken out of the file. Every request
+  is built from the `Facts` struct alone, which has no place for a
+  Copy ID or a signature. The run and the table of signers are kept in
+  `~/.var/app/io.github.gdfekaris.MyLongboxDB.Assistant/data/values/`,
+  readable by you only. Verify with
+  `cargo test -p assistant-core values`.
 - **Network and display only.** The Flatpak manifest grants exactly
   `--share=network`, `--socket=wayland`, `--socket=fallback-x11`,
   `--share=ipc`, and `--device=dri`: no access to your home folder or
