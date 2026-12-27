@@ -548,7 +548,7 @@ fn read_photo(dir: &Path, name: &str) -> Option<Photo> {
 
 /// Writes `bytes` to `path`, readable and writable by the owner only,
 /// whole or not at all.
-fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::os::unix::fs::OpenOptionsExt;
 
     let temp = path.with_extension("tmp");

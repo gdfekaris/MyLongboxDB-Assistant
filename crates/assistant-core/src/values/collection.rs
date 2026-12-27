@@ -329,7 +329,7 @@ impl Columns {
 }
 
 /// A cover date as the export writes it: `YYYY-MM` or `YYYY`.
-fn cover_date(text: &str) -> Option<CoverDate> {
+pub(super) fn cover_date(text: &str) -> Option<CoverDate> {
     let date: PartialDate = text.parse().ok()?;
     if date.date().is_some() {
         return None;

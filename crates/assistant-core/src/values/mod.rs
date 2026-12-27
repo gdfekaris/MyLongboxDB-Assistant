@@ -7,10 +7,13 @@ mod file;
 mod lookup;
 mod plan;
 mod prompts;
+mod run;
 mod signers;
 
 #[cfg(test)]
 mod lookup_tests;
+#[cfg(test)]
+mod run_tests;
 #[cfg(test)]
 mod tests;
 
@@ -27,4 +30,8 @@ pub use lookup::{
 };
 pub use plan::{Facts, Group, Scope, Tier, groups, tier};
 pub use prompts::PROMPT_VERSION;
+pub use run::{
+    Counts, DEFAULT_WORKERS, RunCopy, RunGroup, State, Stopped, ValueEvent, ValueOptions, ValueRun,
+    ValueSummary, run_values,
+};
 pub use signers::{Premium, PremiumKind, PremiumPart, Signer, SignerTable, premium};

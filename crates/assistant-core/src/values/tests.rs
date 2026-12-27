@@ -457,7 +457,7 @@ fn copies_alike_in_what_a_lookup_is_told_share_one() {
             ("Storage Box", "B"),
         ]),
     ]);
-    let found = groups(&collection.copies, Scope::default());
+    let found = groups(&collection.copies, &Scope::default());
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].copies, [0, 2]);
     assert_eq!(found[0].tier, Tier::A);
@@ -478,8 +478,8 @@ fn a_run_takes_only_the_copies_in_its_scope() {
         ]),
         &with(&[("Copy ID", RANGER), ("Grade Type", "cgc")]),
     ]);
-    let taken = |scope| -> Vec<usize> {
-        groups(&collection.copies, scope)
+    let taken = |scope: Scope| -> Vec<usize> {
+        groups(&collection.copies, &scope)
             .into_iter()
             .flat_map(|group| group.copies)
             .collect()
@@ -487,14 +487,20 @@ fn a_run_takes_only_the_copies_in_its_scope() {
     assert_eq!(taken(Scope::default()), [0, 1, 2]);
     let since = Scope {
         not_valued_since: Some(date("2026-01-01")),
-        tier: None,
+        ..Scope::default()
     };
     assert_eq!(taken(since), [1, 2]);
     let slabs = Scope {
-        not_valued_since: None,
         tier: Some(Tier::A),
+        ..Scope::default()
     };
     assert_eq!(taken(slabs), [2]);
+    let series = |name: &str| Scope {
+        series: Some(name.into()),
+        ..Scope::default()
+    };
+    assert_eq!(taken(series("astonishing  robot TALES")), [0, 1, 2]);
+    assert!(taken(series("Astonishing Robot")).is_empty());
 }
 
 #[test]

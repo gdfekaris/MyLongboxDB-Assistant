@@ -115,13 +115,24 @@ pub struct Group {
 }
 
 /// Which copies a run values.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Scope {
     /// Leave alone a copy the collection already values on this date or
     /// later.
     pub not_valued_since: Option<Date>,
     /// Only copies of this tier.
     pub tier: Option<Tier>,
+    /// Only copies of the series of this name, however it is cased or
+    /// spaced.
+    pub series: Option<String>,
+}
+
+/// A series name as two spellings of it are told to be the same.
+fn folded(name: &str) -> String {
+    name.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 impl Scope {
@@ -129,6 +140,10 @@ impl Scope {
         self.not_valued_since
             .is_none_or(|date| !copy.valued_since(date))
             && self.tier.is_none_or(|wanted| tier(copy) == wanted)
+            && self
+                .series
+                .as_deref()
+                .is_none_or(|wanted| folded(wanted) == folded(&copy.series))
     }
 }
 
@@ -136,7 +151,7 @@ impl Scope {
 /// copies come in the collection. Two copies alike in everything a
 /// lookup is told share one, however they differ in what it is not
 /// told.
-pub fn groups(copies: &[OwnedCopy], scope: Scope) -> Vec<Group> {
+pub fn groups(copies: &[OwnedCopy], scope: &Scope) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     let mut place = std::collections::HashMap::new();
     for (index, copy) in copies.iter().enumerate() {
