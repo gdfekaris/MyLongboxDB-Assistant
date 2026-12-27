@@ -255,6 +255,7 @@ fn a_slab_is_said_to_be_one_and_gets_the_whole_page() {
     let settings = ValueSettings::of(Tier::A, &slab, today());
     assert_eq!(settings.page_tokens, 100_000);
     assert_eq!(settings.effort, Effort::High);
+    assert_eq!((settings.max_searches, settings.max_pages), (2, 1));
     let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
     value_copy(
         &provider,
@@ -748,7 +749,7 @@ fn a_signer_research_proposes_an_entry_the_table_takes() {
         "The signer: Ada Penn\nToday is 2026-12-26.\n"
     );
     assert_eq!(asked[0].sites, Sites::Prices);
-    assert_eq!((asked[0].max_searches, asked[0].max_pages), (6, 3));
+    assert_eq!((asked[0].max_searches, asked[0].max_pages), (4, 2));
 }
 
 #[test]

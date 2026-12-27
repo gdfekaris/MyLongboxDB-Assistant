@@ -72,6 +72,10 @@ impl ValueSettings {
     pub fn of(tier: Tier, facts: &Facts, today: Date) -> Self {
         let slab = facts.grade_type.is_some_and(GradeType::is_company);
         let (max_searches, max_pages, effort) = match tier {
+            // Everything a request has read is read again at each of
+            // its later steps, so a second long page or a third search
+            // after one costs several times what the first did.
+            Tier::A if slab => (2, 1, Effort::High),
             Tier::A => (3, 2, Effort::High),
             Tier::B => (2, 2, Effort::Medium),
             Tier::C => (1, 1, Effort::Medium),
@@ -91,9 +95,9 @@ impl ValueSettings {
 }
 
 /// What each step of pricing a copy is expected to use, for the estimate
-/// before a run. The research's figures are from five requests on Opus
-/// 5.5 on 2026-12-26: about 30,000 tokens a search, and a page read
-/// once and then again with the answer.
+/// before a run. The research's figures are from requests on Opus 5.5
+/// on 2026-12-26: about 35,000 tokens a search, and a page read again
+/// at every step the research takes after reading it.
 pub fn planned_value(settings: &ValueSettings) -> [Planned; 3] {
     let searches = u64::from(settings.max_searches);
     let pages = u64::from(settings.max_pages);
@@ -108,10 +112,10 @@ pub fn planned_value(settings: &ValueSettings) -> [Planned; 3] {
             most_output_tokens: u64::from(RESEARCH_TOKENS),
             likely_searches: searches.min(1),
             most_searches: searches,
-            tokens_per_search: 30_000,
+            tokens_per_search: 35_000,
             likely_pages: pages.min(1),
             most_pages: pages,
-            tokens_per_page: u64::from(settings.page_tokens) * 3 / 2,
+            tokens_per_page: u64::from(settings.page_tokens) * (searches + pages - 1).max(1),
             images: 0,
         },
         Planned {
@@ -729,11 +733,12 @@ pub struct SignerSettings {
 
 impl SignerSettings {
     /// A signer is researched once and their premiums then touch every
-    /// book they signed, so the research is given room.
+    /// book they signed, so the research is given room, though each
+    /// search past the fourth cost more than it found.
     pub fn thorough(today: Date) -> Self {
         Self {
-            max_searches: 6,
-            max_pages: 3,
+            max_searches: 4,
+            max_pages: 2,
             effort: Effort::High,
             today,
         }
@@ -751,7 +756,7 @@ pub fn estimate_signer(price: &Price, settings: &SignerSettings) -> Estimate {
             most_output_tokens: u64::from(RESEARCH_TOKENS),
             likely_searches: searches.min(4),
             most_searches: searches,
-            tokens_per_search: 30_000,
+            tokens_per_search: 50_000,
             likely_pages: pages.min(1),
             most_pages: pages,
             tokens_per_page: u64::from(RAW_PAGE_TOKENS) * 3 / 2,
