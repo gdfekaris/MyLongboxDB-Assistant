@@ -546,20 +546,18 @@ fn the_values_file_states_the_high_end_for_each_copy() {
         ]),
     ]);
     let rows = [
-        ValueRow {
-            copy: &collection.copies[0],
-            date: date("2027-01-05"),
-            low_cents: 18_000,
-            high_cents: 28_000,
-            basis: Basis::Sold,
-        },
-        ValueRow {
-            copy: &collection.copies[1],
-            date: date("2027-01-06"),
-            low_cents: 150,
-            high_cents: 450,
-            basis: Basis::Estimate,
-        },
+        ValueRow::of(
+            &collection.copies[0],
+            date("2027-01-05"),
+            (18_000, 28_000),
+            Basis::Sold,
+        ),
+        ValueRow::of(
+            &collection.copies[1],
+            date("2027-01-06"),
+            (150, 450),
+            Basis::Estimate,
+        ),
     ];
     let mut out = Vec::new();
     write_values_file(&rows, &mut out).unwrap();
@@ -578,12 +576,13 @@ fn the_values_file_states_the_high_end_for_each_copy() {
 #[test]
 fn a_values_file_that_cannot_be_right_is_not_written() {
     let collection = read(&[&COMMON]);
-    let row = |low_cents, high_cents| ValueRow {
-        copy: &collection.copies[0],
-        date: date("2027-01-05"),
-        low_cents,
-        high_cents,
-        basis: Basis::Sold,
+    let row = |low_cents, high_cents| {
+        ValueRow::of(
+            &collection.copies[0],
+            date("2027-01-05"),
+            (low_cents, high_cents),
+            Basis::Sold,
+        )
     };
     let written = |rows: &[ValueRow<'_>]| {
         let mut out = Vec::new();
@@ -778,4 +777,22 @@ fn the_table_reads_back_as_written_and_strictly() {
     assert!(SignerTable::from_json(&text.replace("\"rests_on\"", "\"command\"")).is_err());
     assert!(SignerTable::from_json(&text.replace("20000", "-5")).is_err());
     assert!(SignerTable::from_json("{}").is_err());
+}
+
+#[test]
+fn the_signer_table_is_kept_in_a_private_file() {
+    let dir = std::env::temp_dir().join(format!("assistant-signers-test-{}", std::process::id()));
+    let path = dir.join("signers.json");
+    assert_eq!(SignerTable::load(&path), Ok(SignerTable::default()));
+    let table = table();
+    table.save(&path).unwrap();
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+    assert_eq!(SignerTable::load(&path), Ok(table));
+    std::fs::write(&path, "{\"version\":1,\"signers\":[{}]}").unwrap();
+    assert!(SignerTable::load(&path).is_err());
+    std::fs::remove_dir_all(&dir).unwrap();
 }

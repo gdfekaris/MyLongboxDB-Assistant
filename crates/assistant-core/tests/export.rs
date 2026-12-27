@@ -427,13 +427,7 @@ fn writes_the_export_for_mylongboxdb_to_import() {
                 .cycle(),
         )
         .zip(Basis::ALL.iter().cycle())
-        .map(|((copy, &(low_cents, high_cents)), &basis)| ValueRow {
-            copy,
-            date,
-            low_cents,
-            high_cents,
-            basis,
-        })
+        .map(|((copy, &range), &basis)| ValueRow::of(copy, date, range, basis))
         .collect();
     assert_eq!(rows.len(), books().len());
     let mut values = Vec::new();

@@ -27,7 +27,7 @@ use crate::results::write_private;
 use super::collection::{BOOK_CONDITIONS, OwnedCopy, PAGE_QUALITIES, Signature, cover_date};
 use super::file::Basis;
 use super::lookup::{
-    Subject, Valuation, ValueSettings, Valued, estimate_value, price_page, value_copy,
+    MAX_ANSWER, Subject, Valuation, ValueSettings, Valued, estimate_value, price_page, value_copy,
 };
 use super::plan::{Facts, Scope, Tier, groups};
 
@@ -54,6 +54,30 @@ pub struct RunCopy {
     /// The copy's line in the export's `collection.csv`.
     pub line: u64,
     pub signatures: Vec<Signature>,
+    /// The copy's edition only exists signed, so its price is already
+    /// that of a signed book and no premium is added.
+    pub signed_as_sold: bool,
+}
+
+/// A range of the owner's own, in cents, and the day they set it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OwnRange {
+    pub low_cents: i64,
+    pub high_cents: i64,
+    pub set_on: Date,
+}
+
+/// What the owner decided about one lookup on reviewing it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Review {
+    /// Whether its value goes into the values file; `None` leaves that
+    /// as the lookup did.
+    pub include: Option<bool>,
+    /// A range in place of the lookup's.
+    pub range: Option<OwnRange>,
+    /// A question a lookup asked and the owner's answer, which the next
+    /// lookup of the copy is told.
+    pub answered: Option<(String, String)>,
 }
 
 /// How far one lookup has come.
@@ -79,6 +103,7 @@ pub struct RunGroup {
     pub state: State,
     /// The day it was priced, which its value is dated.
     pub priced_on: Option<Date>,
+    pub review: Review,
 }
 
 /// How many of a run's lookups are in each state.
@@ -139,10 +164,12 @@ impl ValueRun {
                             copy_id: copies[at].copy_id,
                             line: copies[at].line,
                             signatures: copies[at].signatures.clone(),
+                            signed_as_sold: false,
                         })
                         .collect(),
                     state: State::Pending,
                     priced_on: None,
+                    review: Review::default(),
                 })
                 .collect(),
             cost: Picodollars(0),
@@ -172,12 +199,72 @@ impl ValueRun {
         }
     }
 
-    /// Makes one lookup one still to do, as when the owner has answered
-    /// its question by correcting the collection.
+    /// Makes one lookup one still to do. What the owner decided about
+    /// its last answer goes with that answer; what they answered stays.
     pub fn retry(&mut self, index: usize) {
         if let Some(group) = self.groups.get_mut(index) {
             group.state = State::Pending;
             group.priced_on = None;
+            group.review.include = None;
+            group.review.range = None;
+        }
+    }
+
+    /// Takes the owner's answer to the question a lookup asked and makes
+    /// the lookup one still to do, to be told the answer. Returns
+    /// whether it did: there must be a question and an answer.
+    pub fn answer(&mut self, index: usize, answer: &str) -> bool {
+        let answer = clean(answer, MAX_ANSWER);
+        let Some(group) = self.groups.get_mut(index) else {
+            return false;
+        };
+        let question = match &group.state {
+            State::Priced(value) if !value.question.is_empty() => value.question.clone(),
+            _ => return false,
+        };
+        if answer.is_empty() {
+            return false;
+        }
+        group.review.answered = Some((question, answer));
+        self.retry(index);
+        true
+    }
+
+    /// Sets a range of the owner's own for a lookup, in cents, which
+    /// then goes into the values file unless they say otherwise; `None`
+    /// goes back to the lookup's. Returns whether the range is one.
+    pub fn set_range(&mut self, index: usize, range: Option<(i64, i64)>, today: Date) -> bool {
+        let Some(group) = self.groups.get_mut(index) else {
+            return false;
+        };
+        match range {
+            Some((low, high)) if 0 <= low && low <= high && high <= MAX_CENTS => {
+                group.review.range = Some(OwnRange {
+                    low_cents: low,
+                    high_cents: high,
+                    set_on: today,
+                });
+            }
+            Some(_) => return false,
+            None => group.review.range = None,
+        }
+        group.review.include = None;
+        true
+    }
+
+    /// Says whether a lookup's value goes into the values file.
+    pub fn include(&mut self, index: usize, include: bool) {
+        if let Some(group) = self.groups.get_mut(index) {
+            group.review.include = Some(include);
+        }
+    }
+
+    /// Says whether a copy's edition only exists signed.
+    pub fn set_signed_as_sold(&mut self, copy_id: Uuid, signed_as_sold: bool) {
+        for copy in self.groups.iter_mut().flat_map(|g| &mut g.copies) {
+            if copy.copy_id == copy_id {
+                copy.signed_as_sold = signed_as_sold;
+            }
         }
     }
 
@@ -225,6 +312,24 @@ struct SavedGroup {
     why: String,
     research: String,
     value: Option<SavedValue>,
+    include: Option<bool>,
+    own_range: Option<SavedRange>,
+    answered: Option<SavedAnswer>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SavedRange {
+    low_cents: i64,
+    high_cents: i64,
+    set_on: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SavedAnswer {
+    question: String,
+    answer: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -257,6 +362,7 @@ struct SavedCopy {
     copy_id: String,
     line: u64,
     signatures: Vec<SavedSignature>,
+    signed_as_sold: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -491,6 +597,7 @@ fn group(saved: SavedGroup) -> Result<RunGroup, String> {
             copy_id: Uuid::parse_str(&copy.copy_id).map_err(|_| "a kept copy has no id")?,
             line: copy.line,
             signatures,
+            signed_as_sold: copy.signed_as_sold,
         });
     }
     if copies.is_empty() {
@@ -514,12 +621,43 @@ fn group(saved: SavedGroup) -> Result<RunGroup, String> {
     if matches!(state, State::Priced(_)) != priced_on.is_some() {
         return Err("a kept value has no date, or a date has no value".into());
     }
+    let range = match saved.own_range {
+        None => None,
+        Some(own) => {
+            let is_one = 0 <= own.low_cents
+                && own.low_cents <= own.high_cents
+                && own.high_cents <= MAX_CENTS;
+            if !is_one {
+                return Err("a kept range of the owner's is not one".into());
+            }
+            Some(OwnRange {
+                low_cents: own.low_cents,
+                high_cents: own.high_cents,
+                set_on: own.set_on.parse::<Date>().map_err(|e| e.to_string())?,
+            })
+        }
+    };
+    let answered = match saved.answered {
+        None => None,
+        Some(kept) => {
+            let (question, answer) = (clean(&kept.question, 500), clean(&kept.answer, MAX_ANSWER));
+            if question.is_empty() || answer.is_empty() {
+                return Err("a kept answer has no question, or a question no answer".into());
+            }
+            Some((question, answer))
+        }
+    };
     Ok(RunGroup {
         facts: facts(saved.facts)?,
         tier,
         copies,
         state,
         priced_on,
+        review: Review {
+            include: saved.include,
+            range,
+            answered,
+        },
     })
 }
 
@@ -561,6 +699,7 @@ impl ValueRun {
                                     sketch: s.sketch,
                                 })
                                 .collect(),
+                            signed_as_sold: copy.signed_as_sold,
                         })
                         .collect(),
                     state: state.to_owned(),
@@ -568,6 +707,18 @@ impl ValueRun {
                     why: why.to_owned(),
                     research: research.to_owned(),
                     value,
+                    include: group.review.include,
+                    own_range: group.review.range.map(|own| SavedRange {
+                        low_cents: own.low_cents,
+                        high_cents: own.high_cents,
+                        set_on: own.set_on.to_string(),
+                    }),
+                    answered: group.review.answered.as_ref().map(|(question, answer)| {
+                        SavedAnswer {
+                            question: question.clone(),
+                            answer: answer.clone(),
+                        }
+                    }),
                 }
             })
             .collect();
@@ -742,7 +893,7 @@ pub fn run_values(
             scope.spawn(|| {
                 loop {
                     // The run's lock is always taken before the sitting's.
-                    let (index, facts, tier, page, settings) = {
+                    let (index, facts, tier, page, answered, settings) = {
                         let run = run.lock().unwrap_or_else(|e| e.into_inner());
                         let mut s = sitting.lock().unwrap_or_else(|e| e.into_inner());
                         if s.stopped.is_some() {
@@ -780,6 +931,7 @@ pub fn run_values(
                             group.facts.clone(),
                             group.tier,
                             run.page_for(index),
+                            group.review.answered.clone(),
                             settings,
                         )
                     };
@@ -788,8 +940,12 @@ pub fn run_values(
                     let result = value_copy(
                         provider,
                         &Subject {
+                            facts: &facts,
+                            tier,
                             page: page.as_deref(),
-                            ..Subject::new(&facts, tier)
+                            answered: answered
+                                .as_ref()
+                                .map(|(question, answer)| (question.as_str(), answer.as_str())),
                         },
                         &settings,
                         cancel,

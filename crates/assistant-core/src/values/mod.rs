@@ -5,6 +5,7 @@
 mod collection;
 mod file;
 mod lookup;
+mod output;
 mod plan;
 mod prompts;
 mod run;
@@ -12,6 +13,8 @@ mod signers;
 
 #[cfg(test)]
 mod lookup_tests;
+#[cfg(test)]
+mod output_tests;
 #[cfg(test)]
 mod run_tests;
 #[cfg(test)]
@@ -29,10 +32,13 @@ pub use lookup::{
     Valued, estimate_signer, estimate_value, planned_value, price_page, research_signer,
     value_copy,
 };
+pub use output::{
+    CopyValue, DETAIL_COLUMNS, Settled, copy_values, signers_of, write_detail, write_values,
+};
 pub use plan::{Facts, Group, Scope, Tier, groups, tier};
 pub use prompts::PROMPT_VERSION;
 pub use run::{
-    Counts, DEFAULT_WORKERS, RunCopy, RunGroup, State, Stopped, ValueEvent, ValueOptions, ValueRun,
-    ValueSummary, run_values,
+    Counts, DEFAULT_WORKERS, OwnRange, Review, RunCopy, RunGroup, State, Stopped, ValueEvent,
+    ValueOptions, ValueRun, ValueSummary, run_values,
 };
 pub use signers::{Premium, PremiumKind, PremiumPart, Signer, SignerTable, premium};

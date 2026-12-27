@@ -5,11 +5,15 @@
 //! gain alike. The table is the owner's: each signer's premiums are
 //! researched, shown with what they rest on, and theirs to change.
 
+use std::io::Read;
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
 
 use crate::date::Date;
 use crate::lookup::clean;
 use crate::model::{GradeType, Verification};
+use crate::results::write_private;
 
 use super::collection::Signature;
 
@@ -19,6 +23,8 @@ const VERSION: u32 = 1;
 const MAX_SIGNERS: usize = 5_000;
 const MAX_NAME: usize = 200;
 const MAX_TEXT: usize = 2_000;
+/// A table file larger than this is not read.
+const MAX_FILE_BYTES: u64 = 20 * 1024 * 1024;
 /// No premium is larger than this: a million dollars, in cents.
 const MAX_CENTS: i64 = 1_000_000 * 100;
 
@@ -155,6 +161,30 @@ impl SignerTable {
         }
         Ok(table)
     }
+
+    /// Writes the table at `path`, readable and writable by the owner
+    /// only, whole or not at all.
+    pub fn save(&self, path: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
+        write_private(path, self.to_json().as_bytes())
+    }
+
+    /// The table kept at `path`; an empty one if there is no file.
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let file = match std::fs::File::open(path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(e) => return Err(e.to_string()),
+        };
+        let mut text = String::new();
+        file.take(MAX_FILE_BYTES + 1)
+            .read_to_string(&mut text)
+            .map_err(|e| e.to_string())?;
+        if u64::try_from(text.len()).unwrap_or(u64::MAX) > MAX_FILE_BYTES {
+            return Err("the signer table is too large".into());
+        }
+        Self::from_json(&text)
+    }
 }
 
 /// Why a signature adds what it does.
@@ -251,6 +281,11 @@ pub fn premium(
                 low,
                 high,
             };
+            // A signature nothing verifies adds nothing whoever gave
+            // it, so it waits for no entry.
+            if signature.verification == Verification::Unverified {
+                return part(PremiumKind::Unverified, 0, 0);
+            }
             let Some(signer) = table.get(&signature.name) else {
                 return part(PremiumKind::NoEntry, 0, 0);
             };

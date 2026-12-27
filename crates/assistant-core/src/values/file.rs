@@ -9,8 +9,11 @@
 use std::fmt;
 use std::io::Write;
 
+use uuid::Uuid;
+
 use crate::date::Date;
 use crate::export::FORMULA_STARTS;
+use crate::model::{Grade, GradeType};
 use crate::money::cents_string;
 
 use super::collection::OwnedCopy;
@@ -123,12 +126,35 @@ pub fn source(basis: Basis, low_cents: i64, high_cents: i64) -> String {
 /// One copy's value to write.
 #[derive(Clone, Copy, Debug)]
 pub struct ValueRow<'a> {
-    pub copy: &'a OwnedCopy,
+    pub copy_id: Uuid,
     /// The day the value was researched.
     pub date: Date,
     pub low_cents: i64,
     pub high_cents: i64,
     pub basis: Basis,
+    /// Which book the row is, for someone reading the file.
+    pub series: &'a str,
+    pub number: &'a str,
+    pub variant: &'a str,
+    pub grade: Option<Grade>,
+    pub grade_type: Option<GradeType>,
+}
+
+impl<'a> ValueRow<'a> {
+    pub fn of(copy: &'a OwnedCopy, date: Date, range: (i64, i64), basis: Basis) -> Self {
+        Self {
+            copy_id: copy.copy_id,
+            date,
+            low_cents: range.0,
+            high_cents: range.1,
+            basis,
+            series: &copy.series,
+            number: &copy.number,
+            variant: &copy.variant,
+            grade: copy.grade,
+            grade_type: copy.grade_type,
+        }
+    }
 }
 
 /// Why a values file could not be written.
@@ -163,7 +189,7 @@ impl From<std::io::Error> for ValuesFileError {
 /// A cell a spreadsheet would read as a formula, written after a `'`,
 /// which MyLongboxDB takes off again. A series or variant name comes
 /// from a collection file, which may have been made anywhere.
-fn guarded(cell: String) -> String {
+pub(super) fn guarded(cell: String) -> String {
     if cell.starts_with(FORMULA_STARTS) {
         format!("'{cell}")
     } else {
@@ -179,7 +205,7 @@ pub fn write_values_file(rows: &[ValueRow<'_>], out: impl Write) -> Result<(), V
         if row.low_cents < 0 || row.low_cents > row.high_cents {
             return Err(ValuesFileError::BadRange(n));
         }
-        if !seen.insert((row.copy.copy_id, row.date)) {
+        if !seen.insert((row.copy_id, row.date)) {
             return Err(ValuesFileError::Repeated(n));
         }
     }
@@ -189,18 +215,17 @@ pub fn write_values_file(rows: &[ValueRow<'_>], out: impl Write) -> Result<(), V
         .from_writer(out);
     csv.write_record(VALUE_COLUMNS).map_err(csv_error)?;
     for row in rows {
-        let copy = row.copy;
         let cells = [
-            copy.copy_id.to_string(),
+            row.copy_id.to_string(),
             row.date.to_string(),
             cents_string(row.high_cents),
             "USD".to_owned(),
             source(row.basis, row.low_cents, row.high_cents),
-            copy.series.clone(),
-            copy.number.clone(),
-            copy.variant.clone(),
-            copy.grade.map(|g| g.to_string()).unwrap_or_default(),
-            copy.grade_type.map_or("", |t| t.code()).to_owned(),
+            row.series.to_owned(),
+            row.number.to_owned(),
+            row.variant.to_owned(),
+            row.grade.map(|g| g.to_string()).unwrap_or_default(),
+            row.grade_type.map_or("", |t| t.code()).to_owned(),
         ];
         csv.write_record(cells.into_iter().map(guarded))
             .map_err(csv_error)?;

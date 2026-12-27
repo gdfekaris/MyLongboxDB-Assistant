@@ -14,10 +14,10 @@ use crate::lookup::{
 use crate::model::Verification;
 use crate::money::Picodollars;
 
-const PAGE: &str = "https://www.pricecharting.com/game/comic-books-astonishing-robot-tales/astonishing-robot-tales-12-1994";
+pub(super) const PAGE: &str = "https://www.pricecharting.com/game/comic-books-astonishing-robot-tales/astonishing-robot-tales-12-1994";
 const CENT: i64 = 10_000_000_000;
 
-fn id(n: u32) -> String {
+pub(super) fn id(n: u32) -> String {
     format!("0b7c2a52-3a0e-4f0e-9d1c-6f5a3d2b{n:04}")
 }
 
@@ -42,7 +42,7 @@ fn copies(issues: u32) -> Vec<OwnedCopy> {
     collection.copies
 }
 
-fn today() -> Date {
+pub(super) fn today() -> Date {
     Date::new(2026, 12, 27).unwrap()
 }
 
@@ -65,22 +65,27 @@ fn spent(cents: i64) -> Spent {
 /// for one, and keeps what each research was told.
 type Fails = dyn Fn(usize, &ResearchRequest) -> Option<Failure> + Sync;
 
-struct Scripted {
+pub(super) struct Scripted {
     research: Box<Fails>,
-    asked: Mutex<Vec<String>>,
+    /// A question every lookup asks, unless told the owner's answer.
+    pub(super) question: &'static str,
+    pub(super) asked: Mutex<Vec<String>>,
     count: AtomicUsize,
 }
 
 impl Scripted {
-    fn new(research: impl Fn(usize, &ResearchRequest) -> Option<Failure> + Sync + 'static) -> Self {
+    pub(super) fn new(
+        research: impl Fn(usize, &ResearchRequest) -> Option<Failure> + Sync + 'static,
+    ) -> Self {
         Self {
             research: Box::new(research),
+            question: "",
             asked: Mutex::new(Vec::new()),
             count: AtomicUsize::new(0),
         }
     }
 
-    fn sound() -> Self {
+    pub(super) fn sound() -> Self {
         Self::new(|_, _| None)
     }
 }
@@ -107,11 +112,16 @@ impl Provider for Scripted {
     }
 
     fn answer(&self, request: &SchemaRequest, _: &AtomicBool) -> Reply<String> {
+        let question = if request.user.contains("The owner answers:") {
+            ""
+        } else {
+            self.question
+        };
         let answer = if request.name == "value" {
             json!({
                 "status": "priced", "edition": "Astonishing Robot Tales, raw", "sources": [1],
                 "newest_sale": "2026-12", "basis": "sold_ungraded", "low": "3", "high": "5",
-                "confidence": "medium", "note": "Three raw sales.", "question": "",
+                "confidence": "medium", "note": "Three raw sales.", "question": question,
                 "signed_sales": "", "difference": "",
             })
         } else {
@@ -124,13 +134,13 @@ impl Provider for Scripted {
     }
 }
 
-struct Sat {
-    summary: ValueSummary,
+pub(super) struct Sat {
+    pub(super) summary: ValueSummary,
     saves: usize,
     events: Vec<ValueEvent>,
 }
 
-fn sit(
+pub(super) fn sit(
     provider: &Scripted,
     run: &Mutex<ValueRun>,
     options: &ValueOptions,
@@ -160,7 +170,7 @@ fn sit(
     }
 }
 
-fn one_at_a_time() -> ValueOptions {
+pub(super) fn one_at_a_time() -> ValueOptions {
     ValueOptions {
         workers: 1,
         ..ValueOptions::new(today())
@@ -446,5 +456,81 @@ fn an_altered_run_file_cannot_slip_in_what_no_lookup_would_pass() {
         (&id(900), &id(1)),
     ] {
         assert!(altered(from, to).is_err(), "{from} -> {to}");
+    }
+}
+
+#[test]
+fn an_answered_question_is_told_to_the_next_lookup_and_kept() {
+    let run = Mutex::new(new_run(1));
+    let provider = Scripted {
+        question: "Which of the two covers is it?",
+        ..Scripted::sound()
+    };
+    sit(&provider, &run, &one_at_a_time(), None);
+    let mut kept = run.into_inner().unwrap();
+    let State::Priced(value) = &kept.groups[0].state else {
+        panic!("the first lookup was priced");
+    };
+    assert!(!value.accepted && !value.question.is_empty());
+    // An answer needs words, and a question to answer.
+    assert!(!kept.answer(0, "  "));
+    assert!(!kept.answer(7, "The rocket cover"));
+    kept.include(0, true);
+    assert!(kept.answer(0, " The rocket\ncover "));
+    assert_eq!(kept.groups[0].state, State::Pending);
+    assert_eq!(kept.groups[0].review.include, None);
+    assert_eq!(kept.counts().pending, 1);
+    let kept = ValueRun::from_json(&kept.to_json()).unwrap();
+    let run = Mutex::new(kept);
+    provider.asked.lock().unwrap().clear();
+    sit(&provider, &run, &one_at_a_time(), None);
+    let asked = provider.asked.lock().unwrap();
+    assert_eq!(asked.len(), 1);
+    assert!(
+        asked[0].contains(
+            "An earlier lookup of this copy asked the owner: Which of the two covers is it?\n\
+             The owner answers: The rocket cover\n"
+        ),
+        "{}",
+        asked[0]
+    );
+    let run = run.into_inner().unwrap();
+    let State::Priced(value) = &run.groups[0].state else {
+        panic!("the second lookup was priced");
+    };
+    assert!(value.accepted && value.question.is_empty());
+    assert_eq!(
+        run.groups[0].review.answered,
+        Some((
+            "Which of the two covers is it?".to_owned(),
+            "The rocket cover".to_owned()
+        ))
+    );
+    // The answer is all of the owner's words a request carries: no
+    // other lookup is told it.
+    assert!(!asked[0].contains(&id(1)));
+}
+
+#[test]
+fn an_altered_run_file_cannot_slip_in_a_range_or_an_answer_that_cannot_be() {
+    let mut run = new_run(1);
+    assert!(run.set_range(0, Some((400, 900)), today()));
+    assert!(!run.set_range(0, Some((900, 400)), today()));
+    assert!(!run.set_range(0, Some((-1, 400)), today()));
+    assert!(!run.set_range(0, Some((0, 100_000_000_100)), today()));
+    run.groups[0].review.answered = Some(("Which cover?".into(), "The rocket cover".into()));
+    let text = run.to_json();
+    assert_eq!(ValueRun::from_json(&text), Ok(run));
+    for (from, to) in [
+        ("\"low_cents\":400", "\"low_cents\":901"),
+        ("\"set_on\":\"2026-12-27\"", "\"set_on\":\"soon\""),
+        ("\"answer\":\"The rocket cover\"", "\"answer\":\"\""),
+        ("\"question\":\"Which cover?\"", "\"question\":\" \""),
+    ] {
+        assert!(text.contains(from), "{from}");
+        assert!(
+            ValueRun::from_json(&text.replacen(from, to, 1)).is_err(),
+            "{from} -> {to}"
+        );
     }
 }
