@@ -184,6 +184,21 @@ pub fn choose(query: &BookQuery, candidate: &Candidate) -> BookQuery {
     }
 }
 
+/// The sites a research may read whole pages of. The request names a
+/// kind and never a site: the lists themselves are constants where the
+/// provider's request is built.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sites {
+    /// The comics wikis and the publishers' own issue pages.
+    Catalogue,
+    /// Pages of dated sales.
+    Prices,
+}
+
+/// The most tokens kept of one page read whole when a book is looked
+/// up: a wiki's issue page fits.
+pub const PAGE_TOKENS: u32 = 10_000;
+
 /// A request with web search.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResearchRequest {
@@ -196,6 +211,9 @@ pub struct ResearchRequest {
     /// The most pages it may read whole, from the sites the provider
     /// names; none for a provider that cannot.
     pub max_pages: u32,
+    pub sites: Sites,
+    /// The most tokens kept of one page read whole.
+    pub page_tokens: u32,
     pub effort: Effort,
     pub max_tokens: u32,
 }
@@ -390,7 +408,7 @@ impl std::fmt::Display for LookupError {
 
 impl std::error::Error for LookupError {}
 
-fn reply<T>(reply: Reply<T>, spent: &mut Spent) -> Result<T, LookupError> {
+pub(crate) fn reply<T>(reply: Reply<T>, spent: &mut Spent) -> Result<T, LookupError> {
     spent.add(reply.spent);
     reply.answer.map_err(LookupError::Failed)
 }
@@ -452,7 +470,7 @@ fn trusted(source: &Source, confidence: Confidence) -> bool {
 }
 
 /// The research notes and numbered sources, for the later steps.
-fn notes(research: &Research) -> String {
+pub(crate) fn notes(research: &Research) -> String {
     let mut text = format!("Research notes:\n<<<\n{}\n>>>\n\nSources:\n", research.text);
     let mut records = 0;
     for (n, source) in research.sources.iter().enumerate() {
@@ -495,7 +513,7 @@ const MAX_CITED: usize = 3_000;
 /// The research's pages as the provider reported them are untrusted
 /// text: cleaned and capped as the model's own answers are, before they
 /// are shown, copied into the later steps' prompts, or saved.
-fn cleaned(research: Research) -> Research {
+pub(crate) fn cleaned(research: Research) -> Research {
     Research {
         sources: research
             .sources
@@ -512,7 +530,7 @@ fn cleaned(research: Research) -> Research {
 }
 
 /// A source's number from an answer: its place in the list, or `None`.
-fn source_index(number: i64, sources: &[Source]) -> Option<usize> {
+pub(crate) fn source_index(number: i64, sources: &[Source]) -> Option<usize> {
     usize::try_from(number)
         .ok()
         .filter(|n| (1..=sources.len()).contains(n))
@@ -837,7 +855,7 @@ fn apply_check(draft: &mut Draft, checked: Checked) {
     }
 }
 
-fn effort_note(failure: &Failure) -> String {
+pub(crate) fn effort_note(failure: &Failure) -> String {
     match failure {
         Failure::Declined(_) => "the check declined".into(),
         Failure::Cut => "the check's answer was cut off".into(),
@@ -1498,6 +1516,8 @@ fn look_up_from(
                 ),
                 max_searches,
                 max_pages,
+                sites: Sites::Catalogue,
+                page_tokens: PAGE_TOKENS,
                 effort: settings.effort,
                 max_tokens: RESEARCH_TOKENS,
             },

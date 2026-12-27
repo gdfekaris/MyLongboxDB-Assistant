@@ -1,12 +1,16 @@
 //! Valuing a collection: reading a MyLongboxDB full export, deciding
-//! what to look up, adding what signatures are worth, and writing the
-//! values file MyLongboxDB reads.
+//! what to look up, pricing each copy, adding what signatures are worth,
+//! and writing the values file MyLongboxDB reads.
 
 mod collection;
 mod file;
+mod lookup;
 mod plan;
+mod prompts;
 mod signers;
 
+#[cfg(test)]
+mod lookup_tests;
 #[cfg(test)]
 mod tests;
 
@@ -17,5 +21,10 @@ pub use collection::{
 pub use file::{
     Basis, MAX_SOURCE, VALUE_COLUMNS, ValueRow, ValuesFileError, dollars, source, write_values_file,
 };
+pub use lookup::{
+    SignerFinding, SignerOutcome, SignerSettings, Valuation, ValueSettings, Valued,
+    estimate_signer, estimate_value, planned_value, price_page, research_signer, value_copy,
+};
 pub use plan::{Facts, Group, Scope, Tier, groups, tier};
+pub use prompts::PROMPT_VERSION;
 pub use signers::{Premium, PremiumKind, PremiumPart, Signer, SignerTable, premium};

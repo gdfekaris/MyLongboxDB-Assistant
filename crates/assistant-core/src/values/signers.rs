@@ -54,7 +54,7 @@ pub struct Signer {
 impl Signer {
     /// The signer with every text cleaned, or `None` if a number is out
     /// of range or the name is empty.
-    fn checked(mut self) -> Option<Self> {
+    pub(super) fn checked(mut self) -> Option<Self> {
         self.name = clean(&self.name, MAX_NAME);
         self.rests_on = clean(&self.rests_on, MAX_TEXT);
         self.researched = self.researched.trim().to_owned();

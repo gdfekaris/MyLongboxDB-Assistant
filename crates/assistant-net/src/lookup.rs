@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 use assistant_core::cost::{Usage, anthropic_price};
 use assistant_core::lookup::{
     Effort as LookupEffort, Failure, Provider, Reply, Research, ResearchRequest, SchemaRequest,
-    Source, Spent,
+    Sites, Source, Spent,
 };
 
 use crate::anthropic::{Anthropic, Message, MessageRequest, Stop, WebFetch, WebSearch};
@@ -30,8 +30,17 @@ pub const READ_SITES: [&str; 5] = [
     "dc.com",
     "imagecomics.com",
 ];
-/// The most tokens kept of one page read whole: a wiki's issue page fits.
-const PAGE_TOKENS: u32 = 10_000;
+/// The site whose pages a price research may read whole: PriceCharting
+/// lists dated sales issue by issue, and lets automated readers in.
+pub const PRICE_SITES: [&str; 1] = ["pricecharting.com"];
+
+fn sites(sites: Sites) -> Vec<String> {
+    let list: &[&str] = match sites {
+        Sites::Catalogue => &READ_SITES,
+        Sites::Prices => &PRICE_SITES,
+    };
+    list.iter().map(|site| (*site).to_owned()).collect()
+}
 
 fn effort(effort: LookupEffort) -> Effort {
     match effort {
@@ -168,8 +177,8 @@ impl Provider for AnthropicLookup<'_> {
                 }),
                 web_fetch: (request.max_pages > 0).then(|| WebFetch {
                     max_uses: request.max_pages,
-                    allowed_domains: READ_SITES.map(str::to_owned).to_vec(),
-                    max_content_tokens: PAGE_TOKENS,
+                    allowed_domains: sites(request.sites),
+                    max_content_tokens: request.page_tokens,
                 }),
                 schema: None,
                 effort: Some(effort(request.effort)),
@@ -330,6 +339,12 @@ mod tests {
         fn shareable<T: Sync>() {}
         shareable::<AnthropicLookup<'static>>();
         shareable::<OpenRouterLookup<'static>>();
+    }
+
+    #[test]
+    fn each_kind_of_research_reads_only_its_own_sites() {
+        assert_eq!(sites(Sites::Catalogue), READ_SITES);
+        assert_eq!(sites(Sites::Prices), ["pricecharting.com"]);
     }
 
     #[test]
