@@ -26,7 +26,9 @@ use crate::results::write_private;
 
 use super::collection::{BOOK_CONDITIONS, OwnedCopy, PAGE_QUALITIES, Signature, cover_date};
 use super::file::Basis;
-use super::lookup::{Valuation, ValueSettings, Valued, estimate_value, price_page, value_copy};
+use super::lookup::{
+    Subject, Valuation, ValueSettings, Valued, estimate_value, price_page, value_copy,
+};
 use super::plan::{Facts, Scope, Tier, groups};
 
 /// The format written; a file of another one is not read.
@@ -285,6 +287,7 @@ struct SavedValue {
     note: String,
     question: String,
     signed_sales: String,
+    difference: String,
     sources: Vec<SavedSource>,
     used: Vec<usize>,
     page: Option<String>,
@@ -348,6 +351,7 @@ fn saved_value(value: &Valuation) -> SavedValue {
         note: value.note.clone(),
         question: value.question.clone(),
         signed_sales: value.signed_sales.clone(),
+        difference: value.difference.clone(),
         sources: value
             .sources
             .iter()
@@ -446,6 +450,7 @@ fn value(saved: SavedValue, research: &str) -> Result<Valuation, String> {
         note: clean(&saved.note, 500),
         question,
         signed_sales: clean(&saved.signed_sales, 500),
+        difference: clean(&saved.difference, 500),
         sources: saved
             .sources
             .into_iter()
@@ -782,9 +787,10 @@ pub fn run_values(
                     let mut spent = Spent::default();
                     let result = value_copy(
                         provider,
-                        &facts,
-                        tier,
-                        page.as_deref(),
+                        &Subject {
+                            page: page.as_deref(),
+                            ..Subject::new(&facts, tier)
+                        },
                         &settings,
                         cancel,
                         &mut spent,

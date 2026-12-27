@@ -25,8 +25,9 @@ pub use file::{
     Basis, MAX_SOURCE, VALUE_COLUMNS, ValueRow, ValuesFileError, dollars, source, write_values_file,
 };
 pub use lookup::{
-    SignerFinding, SignerOutcome, SignerSettings, Valuation, ValueSettings, Valued,
-    estimate_signer, estimate_value, planned_value, price_page, research_signer, value_copy,
+    MAX_ANSWER, SignerFinding, SignerOutcome, SignerSettings, Subject, Valuation, ValueSettings,
+    Valued, estimate_signer, estimate_value, planned_value, price_page, research_signer,
+    value_copy,
 };
 pub use plan::{Facts, Group, Scope, Tier, groups, tier};
 pub use prompts::PROMPT_VERSION;

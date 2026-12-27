@@ -130,6 +130,7 @@ fn priced(given: &[(&str, Json)]) -> Step {
         "note": "Three raw sales near the grade.",
         "question": "",
         "signed_sales": "",
+        "difference": "",
     });
     for (key, value) in given {
         answer[*key] = value.clone();
@@ -178,9 +179,7 @@ fn run(steps: Vec<Step>) -> (Result<Valued, LookupError>, Scripted, Spent) {
     let mut spent = Spent::default();
     let result = value_copy(
         &provider,
-        &facts(),
-        Tier::B,
-        None,
+        &Subject::new(&facts(), Tier::B),
         &settings(),
         &AtomicBool::new(false),
         &mut spent,
@@ -259,9 +258,7 @@ fn a_slab_is_said_to_be_one_and_gets_the_whole_page() {
     let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
     value_copy(
         &provider,
-        &slab,
-        Tier::A,
-        None,
+        &Subject::new(&slab, Tier::A),
         &settings,
         &AtomicBool::new(false),
         &mut Spent::default(),
@@ -279,9 +276,7 @@ fn a_slab_s_label_and_pedigree_and_a_book_s_condition_are_told() {
         let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
         value_copy(
             &provider,
-            facts,
-            Tier::A,
-            None,
+            &Subject::new(facts, Tier::A),
             &ValueSettings::of(Tier::A, facts, today()),
             &AtomicBool::new(false),
             &mut Spent::default(),
@@ -320,9 +315,7 @@ fn a_raw_copy_without_a_grade_says_so() {
     let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
     value_copy(
         &provider,
-        &ungraded,
-        Tier::C,
-        None,
+        &Subject::new(&ungraded, Tier::C),
         &ValueSettings::of(Tier::C, &ungraded, today()),
         &AtomicBool::new(false),
         &mut Spent::default(),
@@ -343,9 +336,10 @@ fn only_a_price_page_address_is_passed_on_to_a_lookup() {
         let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
         value_copy(
             &provider,
-            &facts(),
-            Tier::B,
-            Some(page),
+            &Subject {
+                page: Some(page),
+                ..Subject::new(&facts(), Tier::B)
+            },
             &settings(),
             &AtomicBool::new(false),
             &mut Spent::default(),
@@ -829,4 +823,61 @@ fn a_signer_nothing_was_found_for_proposes_nothing() {
         &mut Spent::default(),
     );
     assert!(matches!(unnamed, Err(LookupError::Unreadable(_))));
+}
+
+#[test]
+fn what_the_pages_show_otherwise_is_kept_as_a_difference() {
+    let difference = json!("  The pages show the publisher as Tinplate Press,\nnot Atomic Age. ");
+    let value = value(vec![
+        researched(),
+        priced(&[("difference", difference)]),
+        supported(),
+    ]);
+    assert_eq!(
+        value.difference,
+        "The pages show the publisher as Tinplate Press, not Atomic Age."
+    );
+    // A difference corrects the record, not the price: the range stands.
+    assert!(value.accepted);
+}
+
+#[test]
+fn the_owner_s_answer_is_told_to_every_step() {
+    let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
+    value_copy(
+        &provider,
+        &Subject {
+            answered: Some(("Which\ncover is it?", "  The rocket cover ")),
+            ..Subject::new(&facts(), Tier::B)
+        },
+        &settings(),
+        &AtomicBool::new(false),
+        &mut Spent::default(),
+    )
+    .unwrap();
+    let told = "An earlier lookup of this copy asked the owner: Which cover is it?\n\
+                The owner answers: The rocket cover\n";
+    assert!(provider.research_asked.borrow()[0].user.contains(told));
+    for asked in provider.answers_asked.borrow().iter() {
+        assert!(asked.user.contains(told), "{}", asked.user);
+    }
+    assert!(
+        provider.research_asked.borrow()[0]
+            .system
+            .contains("the owner's answer to a question asked before")
+    );
+    // Without both a question and an answer nothing is added.
+    let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
+    value_copy(
+        &provider,
+        &Subject {
+            answered: Some(("Which cover is it?", " ")),
+            ..Subject::new(&facts(), Tier::B)
+        },
+        &settings(),
+        &AtomicBool::new(false),
+        &mut Spent::default(),
+    )
+    .unwrap();
+    assert!(!provider.first_research().contains("The owner"));
 }

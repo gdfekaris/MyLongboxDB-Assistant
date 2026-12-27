@@ -54,6 +54,8 @@ const MAX_CENTS: i64 = 10_000_000 * 100;
 const MAX_PERCENT: u32 = 200;
 /// The most sources a range may name.
 const MAX_USED: usize = 30;
+/// The longest answer of the owner's a request carries, in characters.
+pub const MAX_ANSWER: usize = 300;
 
 /// How much one copy's pricing may do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,6 +170,9 @@ pub struct Valuation {
     pub question: String,
     /// Sales of signed copies the research saw, kept out of the range.
     pub signed_sales: String,
+    /// A fact of the record that the pages show to be otherwise: a
+    /// correction to the collection, not to the price.
+    pub difference: String,
     /// The pages the research cited.
     pub sources: Vec<Source>,
     /// Which of them the range rests on, by their places in `sources`.
@@ -224,6 +229,7 @@ pub(crate) fn value_schema() -> Json {
             "note": {"type": "string"},
             "question": {"type": "string"},
             "signed_sales": {"type": "string"},
+            "difference": {"type": "string"},
         }),
         &[
             "status",
@@ -237,6 +243,7 @@ pub(crate) fn value_schema() -> Json {
             "note",
             "question",
             "signed_sales",
+            "difference",
         ],
     )
 }
@@ -319,6 +326,7 @@ struct ValueAnswer {
     note: String,
     question: String,
     signed_sales: String,
+    difference: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -578,6 +586,7 @@ fn read_value(
         accepted: basis.is_sales() && confidence != Confidence::Low && question.is_empty(),
         question,
         signed_sales: clean(&answer.signed_sales, 500),
+        difference: clean(&answer.difference, 500),
         sources: research.sources.clone(),
         used,
         page,
@@ -587,7 +596,7 @@ fn read_value(
 }
 
 /// The answer as the check step is shown it.
-fn answer_to_check(facts: &Facts, value: &Valuation, research: &Research) -> String {
+fn answer_to_check(copy: &str, value: &Valuation, research: &Research) -> String {
     let cited = value
         .used
         .iter()
@@ -597,7 +606,7 @@ fn answer_to_check(facts: &Facts, value: &Valuation, research: &Research) -> Str
     format!(
         "{}\nThe answer:\nEdition priced: {}\nRange: {} to {}\nRests on: {}\nNewest sale: {}\n\
          Sources it names: {}\nNote: {}\n\n{}",
-        describe(facts),
+        copy,
         value.edition,
         dollars(value.low_cents),
         dollars(value.high_cents),
@@ -638,32 +647,73 @@ fn apply_check(value: &mut Valuation, json: &str) {
     }
 }
 
-/// Prices one copy as if unsigned. `page` is the address of its issue's
-/// page of sales, if an earlier lookup found it. What every request
-/// spent is added to `spent`, even when the lookup fails.
+/// What one lookup prices.
+#[derive(Clone, Copy, Debug)]
+pub struct Subject<'a> {
+    pub facts: &'a Facts,
+    pub tier: Tier,
+    /// The address of the issue's page of sales, if an earlier lookup
+    /// found it.
+    pub page: Option<&'a str>,
+    /// A question an earlier lookup of the copy asked, and the owner's
+    /// answer to it.
+    pub answered: Option<(&'a str, &'a str)>,
+}
+
+impl<'a> Subject<'a> {
+    pub fn new(facts: &'a Facts, tier: Tier) -> Self {
+        Self {
+            facts,
+            tier,
+            page: None,
+            answered: None,
+        }
+    }
+
+    /// The copy as every step is told it.
+    fn told(&self) -> String {
+        let mut text = describe(self.facts);
+        if let Some((question, answer)) = self.answered {
+            let (question, answer) = (clean(question, 500), clean(answer, MAX_ANSWER));
+            if !question.is_empty() && !answer.is_empty() {
+                text.push_str(
+                    &prompts::ANSWERED
+                        .replace("{question}", &question)
+                        .replace("{answer}", &answer),
+                );
+            }
+        }
+        text
+    }
+}
+
+/// Prices one copy as if unsigned. What every request spent is added to
+/// `spent`, even when the lookup fails.
 pub fn value_copy(
     provider: &dyn Provider,
-    facts: &Facts,
-    tier: Tier,
-    page: Option<&str>,
+    subject: &Subject<'_>,
     settings: &ValueSettings,
     cancel: &AtomicBool,
     spent: &mut Spent,
 ) -> Result<Valued, LookupError> {
-    let known = page.and_then(price_page).map_or_else(String::new, |page| {
-        format!("\nThe issue's page of sales may be {page}\n")
-    });
+    let copy = subject.told();
+    let known = subject
+        .page
+        .and_then(price_page)
+        .map_or_else(String::new, |page| {
+            format!("\nThe issue's page of sales may be {page}\n")
+        });
     let research = reply(
         provider.research(
             &ResearchRequest {
                 system: format!(
                     "{}{}{}",
                     prompts::RESEARCH,
-                    effort_rule(tier),
+                    effort_rule(subject.tier),
                     prompts::REPORT
                 ),
                 images: Vec::new(),
-                user: format!("{}{known}\nToday is {}.\n", describe(facts), settings.today),
+                user: format!("{copy}{known}\nToday is {}.\n", settings.today),
                 max_searches: settings.max_searches,
                 max_pages: settings.max_pages,
                 sites: Sites::Prices,
@@ -682,7 +732,7 @@ pub fn value_copy(
                 name: "value",
                 system: prompts::STRUCTURE.into(),
                 images: Vec::new(),
-                user: format!("{}\n{}", describe(facts), notes(&research)),
+                user: format!("{copy}\n{}", notes(&research)),
                 schema: value_schema(),
                 effort: settings.effort,
                 max_tokens: STRUCTURE_TOKENS,
@@ -700,7 +750,7 @@ pub fn value_copy(
             name: "value_check",
             system: prompts::CHECK.into(),
             images: Vec::new(),
-            user: answer_to_check(facts, &value, &research),
+            user: answer_to_check(&copy, &value, &research),
             schema: check_schema(),
             effort: settings.effort,
             max_tokens: CHECK_TOKENS,

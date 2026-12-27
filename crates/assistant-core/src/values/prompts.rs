@@ -4,7 +4,7 @@
 
 /// Changes whenever a prompt here does, so a saved value says which
 /// instructions found it.
-pub const PROMPT_VERSION: &str = "2026-12-27.1";
+pub const PROMPT_VERSION: &str = "2026-12-27.2";
 
 /// The research step: find what the copy sells for, with pages cited.
 pub const RESEARCH: &str = "\
@@ -66,6 +66,9 @@ the facts given fit two or more editions that sell for very different \
 prices, such as two covers the message does not tell apart; then price \
 the likeliest and say what would settle it. Most books need no \
 question. Anything else worth knowing goes under Caveats.
+- When the message carries the owner's answer to a question asked \
+before, the answer is a fact about the copy like the others: price the \
+edition it names and do not ask the same thing again.
 ";
 
 /// How much looking each tier of copy is worth, added to the research's
@@ -100,6 +103,9 @@ asking prices; or an estimate.
 Newest sale: the month of the newest sale you relied on.
 Caveats: anything that makes the range doubtful.
 Signed sales: sales of signed copies of this book, if you saw any.
+Record differs: none, or the one fact the message gives about the \
+book that the pages plainly show to be otherwise, such as its \
+publisher, cover date or printing, and what they show.
 Question: none, or the one thing that would settle which edition it \
 is.
 ";
@@ -141,6 +147,16 @@ empty otherwise, and empty for advice to confirm what the copy's facts \
 already state. Such advice may go in note.
 - signed_sales: sales of signed copies the notes report; empty \
 otherwise.
+- difference: a fact given about the copy that the notes say the pages \
+show to be otherwise, and what they show, in one sentence; empty when \
+the notes report none.
+";
+
+/// How the owner's answer to an earlier lookup's question is put to the
+/// next lookup of the copy, after its facts.
+pub const ANSWERED: &str = "\
+An earlier lookup of this copy asked the owner: {question}
+The owner answers: {answer}
 ";
 
 /// The check step: a separate look at the range against what its

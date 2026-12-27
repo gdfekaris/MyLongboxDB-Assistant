@@ -112,7 +112,7 @@ impl Provider for Scripted {
                 "status": "priced", "edition": "Astonishing Robot Tales, raw", "sources": [1],
                 "newest_sale": "2026-12", "basis": "sold_ungraded", "low": "3", "high": "5",
                 "confidence": "medium", "note": "Three raw sales.", "question": "",
-                "signed_sales": "",
+                "signed_sales": "", "difference": "",
             })
         } else {
             json!({"verdict": "supported", "problem": ""})
