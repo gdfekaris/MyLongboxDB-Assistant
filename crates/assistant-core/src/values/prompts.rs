@@ -4,7 +4,7 @@
 
 /// Changes whenever a prompt here does, so a saved value says which
 /// instructions found it.
-pub const PROMPT_VERSION: &str = "2026-12-26.4";
+pub const PROMPT_VERSION: &str = "2026-12-27.1";
 
 /// The research step: find what the copy sells for, with pages cited.
 pub const RESEARCH: &str = "\
@@ -94,9 +94,9 @@ Edition priced: the series, number, edition and condition you priced.
 Page: the address of the page of this very edition, if you read one.
 Sales relied on: each with its date, price and title as listed.
 Range: the low and the high, in dollars.
-Rests on: completed sales at this grade; completed sales at other \
-grades, with no grade stated, or of another edition; asking prices; or \
-an estimate.
+Rests on: completed sales at this grade; completed sales that state \
+no grade; completed sales at other grades or of another edition; \
+asking prices; or an estimate.
 Newest sale: the month of the newest sale you relied on.
 Caveats: anything that makes the range doubtful.
 Signed sales: sales of signed copies of this book, if you saw any.
@@ -122,11 +122,12 @@ what those sources say. Empty when no listed source supports the range.
 - newest_sale: the month of the newest sale relied on, as YYYY-MM; \
 empty when the range rests on no dated sale.
 - basis: sold when the range rests on completed sales of this edition \
-at the copy's grade, or within half a grade of it; interpolated when it \
-rests on completed sales at other grades, on sales that state no grade, \
-on slab sales for a raw copy, or on another edition of the issue; \
-asking when only asking prices were found; estimate when no sale or \
-listing of the issue was read.
+at the copy's grade, or within half a grade of it; sold_ungraded when \
+it rests mainly on completed sales of this edition whose listings \
+state no grade; interpolated when it rests on completed sales at other \
+grades, on slab sales for a raw copy, or on another edition of the \
+issue; asking when only asking prices were found; estimate when no \
+sale or listing of the issue was read.
 - low and high: the range in US dollars, digits only with at most two \
 decimals, such as 12 or 4.50; no sign and no commas. Both empty when \
 not priced.

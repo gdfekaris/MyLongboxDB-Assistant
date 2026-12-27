@@ -504,6 +504,10 @@ fn a_source_reads_as_the_values_already_recorded_do() {
         "Sold listings, high end of range $2,464-$3,600"
     );
     assert_eq!(
+        source(Basis::SoldUngraded, 13_000, 19_000),
+        "Sold listings, grade not stated, high end of range $130-$190"
+    );
+    assert_eq!(
         source(Basis::Interpolated, 400, 1_000),
         "Sold listings at nearby grades, high end of range $4-$10"
     );

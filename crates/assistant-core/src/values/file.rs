@@ -39,6 +39,9 @@ pub const VALUE_COLUMNS: [&str; 10] = [
 pub enum Basis {
     /// Completed sales of this edition at this grade.
     Sold,
+    /// Completed sales of this edition whose listings state no grade,
+    /// as most sales of raw copies are.
+    SoldUngraded,
     /// Completed sales, read across from nearby grades or from another
     /// edition of the issue.
     Interpolated,
@@ -49,11 +52,18 @@ pub enum Basis {
 }
 
 impl Basis {
-    pub const ALL: [Self; 4] = [Self::Sold, Self::Interpolated, Self::Asking, Self::Estimate];
+    pub const ALL: [Self; 5] = [
+        Self::Sold,
+        Self::SoldUngraded,
+        Self::Interpolated,
+        Self::Asking,
+        Self::Estimate,
+    ];
 
     pub const fn code(self) -> &'static str {
         match self {
             Self::Sold => "sold",
+            Self::SoldUngraded => "sold_ungraded",
             Self::Interpolated => "interpolated",
             Self::Asking => "asking",
             Self::Estimate => "estimate",
@@ -64,10 +74,16 @@ impl Basis {
         Self::ALL.into_iter().find(|basis| basis.code() == code)
     }
 
+    /// Whether the range rests on completed sales of the issue.
+    pub const fn is_sales(self) -> bool {
+        matches!(self, Self::Sold | Self::SoldUngraded | Self::Interpolated)
+    }
+
     /// The basis as a value's source names it.
     const fn words(self) -> &'static str {
         match self {
             Self::Sold => "Sold listings",
+            Self::SoldUngraded => "Sold listings, grade not stated",
             Self::Interpolated => "Sold listings at nearby grades",
             Self::Asking => "Asking prices",
             Self::Estimate => "Estimate, no sales found",

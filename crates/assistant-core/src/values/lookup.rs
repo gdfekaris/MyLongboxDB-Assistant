@@ -539,7 +539,7 @@ fn read_value(
         ));
         newest_sale = None;
     }
-    if matches!(basis, Basis::Sold | Basis::Interpolated) {
+    if basis.is_sales() {
         match newest_sale {
             None => {
                 flags.push("no dated sale was given for it".into());
@@ -556,7 +556,8 @@ fn read_value(
     }
     confidence = match basis {
         Basis::Estimate => Confidence::Low,
-        Basis::Asking => confidence.min(Confidence::Medium),
+        // Sales that state no grade cannot match the copy's closely.
+        Basis::Asking | Basis::SoldUngraded => confidence.min(Confidence::Medium),
         Basis::Sold | Basis::Interpolated => confidence,
     };
     let question = clean(&answer.question, 500);
@@ -574,9 +575,7 @@ fn read_value(
         newest_sale,
         edition: clean(&answer.edition, 300),
         note,
-        accepted: matches!(basis, Basis::Sold | Basis::Interpolated)
-            && confidence != Confidence::Low
-            && question.is_empty(),
+        accepted: basis.is_sales() && confidence != Confidence::Low && question.is_empty(),
         question,
         signed_sales: clean(&answer.signed_sales, 500),
         sources: research.sources.clone(),

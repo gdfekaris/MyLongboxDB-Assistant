@@ -420,6 +420,18 @@ fn asking_prices_and_estimates_wait_for_the_owner() {
 }
 
 #[test]
+fn sales_that_state_no_grade_are_accepted_at_no_more_than_medium() {
+    let value = value(vec![
+        researched(),
+        priced(&[("basis", json!("sold_ungraded"))]),
+        supported(),
+    ]);
+    assert_eq!(value.basis, Basis::SoldUngraded);
+    assert_eq!(value.confidence, Confidence::Medium);
+    assert!(value.accepted);
+}
+
+#[test]
 fn a_question_for_the_owner_holds_the_value_back() {
     let value = value(vec![
         researched(),
@@ -660,7 +672,13 @@ fn schemas_keep_within_what_structured_outputs_allow() {
     let bases = &value_schema()["properties"]["basis"]["enum"];
     assert_eq!(
         bases,
-        &json!(["sold", "interpolated", "asking", "estimate"])
+        &json!([
+            "sold",
+            "sold_ungraded",
+            "interpolated",
+            "asking",
+            "estimate"
+        ])
     );
 }
 
