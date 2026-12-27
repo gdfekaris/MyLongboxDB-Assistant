@@ -239,6 +239,16 @@ proptest! {
     }
 }
 
+/// A credit that begins with a mark and then a suffix once came back
+/// from a second reading with different spacing.
+#[test]
+fn a_credit_that_starts_with_a_mark_reads_back_the_same() {
+    let file = RESULTS.replace("Ada Sprocket", "/ii;");
+    let books = results::from_json(&file, THIS_YEAR).unwrap();
+    let again = results::from_json(&results::to_json(&books), THIS_YEAR);
+    assert_eq!(again, Ok(books));
+}
+
 #[test]
 fn the_valid_inputs_used_above_are_read() {
     assert_eq!(results::from_json(RESULTS, THIS_YEAR).unwrap().len(), 1);

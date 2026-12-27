@@ -353,8 +353,10 @@ fn is_suffix(part: &str) -> bool {
 fn joined(text: &str, marks: &[char], and: bool) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for piece in text.split(marks) {
+        // A suffix with no name before it, as in a line that starts with
+        // a mark, is taken as a name of its own.
         if is_suffix(piece)
-            && let Some(last) = names.last_mut()
+            && let Some(last) = names.last_mut().filter(|last| !last.is_empty())
         {
             last.push(' ');
             last.push_str(piece.trim());

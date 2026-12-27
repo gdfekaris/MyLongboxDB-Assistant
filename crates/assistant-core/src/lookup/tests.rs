@@ -1886,6 +1886,8 @@ fn creators_are_taken_apart_into_one_name_each() {
             vec!["Ada Sprocket", "Rex Rivet", "Ink Blot"],
         ),
         ("John Romita, Jr.", vec!["John Romita Jr."]),
+        ("/ii", vec!["ii"]),
+        (", Jr., Ada Sprocket", vec!["Jr.", "Ada Sprocket"]),
         (
             "Rex Rivet, Sr. & Ada  Sprocket",
             vec!["Rex Rivet Sr.", "Ada Sprocket"],
