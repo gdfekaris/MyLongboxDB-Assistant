@@ -13,4 +13,5 @@ crates/assistant-app/src/session.rs
 crates/assistant-app/src/setup.rs
 crates/assistant-app/src/style.rs
 crates/assistant-app/src/unlock.rs
+crates/assistant-app/src/values.rs
 crates/assistant-core/src/lookup/fields.rs

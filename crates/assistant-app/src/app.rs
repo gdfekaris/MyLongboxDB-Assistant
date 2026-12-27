@@ -32,6 +32,7 @@ use crate::session::{Session, passphrase_problem};
 use crate::setup::{self, SetupDone};
 use crate::style::{self, Style};
 use crate::unlock::{UnlockPage, open_key_file};
+use crate::values::{Ctx, Values, ValuesMsg};
 
 /// The current year, which bounds the dates a lookup accepts.
 fn this_year() -> u16 {
@@ -92,6 +93,9 @@ pub enum AppMsg {
     Preferences,
     /// The owner picked a style.
     Style(Style),
+    /// Show the pages that value a collection.
+    ShowValues,
+    Values(ValuesMsg),
 }
 
 /// Which work page is showing when the app is unlocked.
@@ -100,6 +104,7 @@ enum View {
     Add,
     Run,
     Review,
+    Values,
 }
 
 fn results_path() -> std::path::PathBuf {
@@ -158,6 +163,8 @@ impl std::fmt::Debug for AppMsg {
             Self::ShowAbout => "ShowAbout",
             Self::Preferences => "Preferences",
             Self::Style(_) => "Style",
+            Self::ShowValues => "ShowValues",
+            Self::Values(msg) => msg.name(),
         })
     }
 }
@@ -175,6 +182,7 @@ pub struct App {
     run: Option<Run>,
     review: ReviewPage,
     review_button: gtk::Button,
+    values: Values,
     /// Looked-up books kept until exported.
     results: Vec<ReviewBook>,
     view: View,
@@ -232,6 +240,10 @@ impl App {
             (View::Review, _) if !self.results.is_empty() => {
                 self.review.show_list(&self.results);
                 self.stack.set_visible_child_name("review");
+            }
+            (View::Values, _) => {
+                self.values.show(&self.config);
+                self.stack.set_visible_child_name("values");
             }
             _ => self.stack.set_visible_child_name("add"),
         }
@@ -435,6 +447,36 @@ impl App {
         let dialog = adw::AlertDialog::builder()
             .heading(gettext("Stop Looking Up?"))
             .body(body)
+            .close_response("cancel")
+            .default_response("cancel")
+            .build();
+        dialog.add_responses(&[
+            ("cancel", &gettext("_Keep Looking Up")),
+            ("close", &gettext("_Close Anyway")),
+        ]);
+        dialog.set_response_appearance("close", adw::ResponseAppearance::Destructive);
+        let sender = self.sender.clone();
+        dialog.choose(
+            Some(&self.window),
+            None::<&gio::Cancellable>,
+            move |response| {
+                if response == "close" {
+                    sender.input(AppMsg::CloseConfirmed);
+                }
+            },
+        );
+    }
+
+    /// Asks before closing while values are being looked up: the
+    /// lookups under way would be paid for and lost.
+    fn confirm_close_valuing(&self) {
+        let dialog = adw::AlertDialog::builder()
+            .heading(gettext("Stop Looking Up?"))
+            .body(gettext(
+                "Values are still being looked up. The lookups under way are lost if you close \
+                 now, with what they have cost so far. Every finished lookup is kept, and the \
+                 run can go on next time.",
+            ))
             .close_response("cancel")
             .default_response("cancel")
             .build();
@@ -815,63 +857,20 @@ impl App {
                 &[("model", &self.config.model)],
             ),
         };
-        let saved = self.session.is_saved();
-        let body = if saved {
-            gettext_f("{cost} Type your passphrase to start.", &[("cost", &cost)])
+        let heading = if count == 1 {
+            gettext("Look Up 1 Book?")
         } else {
-            cost
+            gettext_f("Look Up {count} Books?", &[("count", &count.to_string())])
         };
-        let dialog = adw::AlertDialog::builder()
-            .heading(if count == 1 {
-                gettext("Look Up 1 Book?")
-            } else {
-                gettext_f("Look Up {count} Books?", &[("count", &count.to_string())])
-            })
-            .body(body)
-            .close_response("cancel")
-            .default_response("go")
-            .build();
-        dialog.add_responses(&[
-            ("cancel", &gettext("_Cancel")),
-            ("go", &gettext("_Look Up")),
-        ]);
-        dialog.set_response_appearance("go", adw::ResponseAppearance::Suggested);
-        let entry = adw::PasswordEntryRow::builder()
-            .title(gettext("Passphrase"))
-            .activates_default(true)
-            .build();
-        if saved {
-            let list = gtk::ListBox::builder()
-                .selection_mode(gtk::SelectionMode::None)
-                .css_classes(["boxed-list"])
-                .build();
-            list.append(&entry);
-            dialog.set_extra_child(Some(&list));
-            dialog.set_property("focus-widget", &entry);
-            dialog.set_response_enabled("go", false);
-            let weak = dialog.downgrade();
-            entry.connect_changed(move |e| {
-                if let Some(dialog) = weak.upgrade() {
-                    dialog.set_response_enabled("go", !e.text().is_empty());
-                }
-            });
-        }
         let sender = self.sender.clone();
-        dialog.choose(
-            Some(&self.window),
-            None::<&gio::Cancellable>,
-            move |response| {
-                let text = entry.text().to_string();
-                entry.set_text("");
-                if response != "go" {
-                    return;
-                }
-                sender.input(AppMsg::Confirmed(if saved {
-                    Passphrase::new(text)
-                } else {
-                    None
-                }));
-            },
+        confirm_spend(
+            &self.window,
+            &heading,
+            &cost,
+            &gettext("_Look Up"),
+            self.session.is_saved(),
+            None,
+            move |passphrase| sender.input(AppMsg::Confirmed(passphrase)),
         );
     }
 
@@ -1084,6 +1083,67 @@ impl App {
     }
 }
 
+/// Asks the owner to confirm something that costs money, saying what it
+/// should cost, and for the passphrase when the key is saved. `extra`
+/// is a row of choices shown above the passphrase. `then` is given the
+/// passphrase typed, if one was asked for.
+pub fn confirm_spend(
+    window: &adw::ApplicationWindow,
+    heading: &str,
+    cost: &str,
+    go: &str,
+    saved: bool,
+    extra: Option<&gtk::Widget>,
+    then: impl FnOnce(Option<Passphrase>) + 'static,
+) {
+    let body = if saved {
+        gettext_f("{cost} Type your passphrase to start.", &[("cost", cost)])
+    } else {
+        cost.to_owned()
+    };
+    let dialog = adw::AlertDialog::builder()
+        .heading(heading)
+        .body(body)
+        .close_response("cancel")
+        .default_response("go")
+        .build();
+    dialog.add_responses(&[("cancel", &gettext("_Cancel")), ("go", go)]);
+    dialog.set_response_appearance("go", adw::ResponseAppearance::Suggested);
+    let entry = adw::PasswordEntryRow::builder()
+        .title(gettext("Passphrase"))
+        .activates_default(true)
+        .build();
+    let list = gtk::ListBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .css_classes(["boxed-list"])
+        .build();
+    if let Some(extra) = extra {
+        list.append(extra);
+    }
+    if saved {
+        list.append(&entry);
+        dialog.set_property("focus-widget", &entry);
+        dialog.set_response_enabled("go", false);
+        let weak = dialog.downgrade();
+        entry.connect_changed(move |e| {
+            if let Some(dialog) = weak.upgrade() {
+                dialog.set_response_enabled("go", !e.text().is_empty());
+            }
+        });
+    }
+    if saved || extra.is_some() {
+        dialog.set_extra_child(Some(&list));
+    }
+    dialog.choose(Some(window), None::<&gio::Cancellable>, move |response| {
+        let text = entry.text().to_string();
+        entry.set_text("");
+        if response != "go" {
+            return;
+        }
+        then(if saved { Passphrase::new(text) } else { None });
+    });
+}
+
 /// Asks before the owner's copy of the Grand Comics Database is deleted.
 fn confirm_remove_catalogue(window: &adw::ApplicationWindow, sender: ComponentSender<App>) {
     let dialog = adw::AlertDialog::builder()
@@ -1107,7 +1167,7 @@ fn confirm_remove_catalogue(window: &adw::ApplicationWindow, sender: ComponentSe
 }
 
 /// A key file error as a sentence for the owner.
-fn error_text(error: &KeyFileError) -> String {
+pub fn error_text(error: &KeyFileError) -> String {
     match error {
         KeyFileError::CannotOpen => gettext("The passphrase is wrong, or the key file is damaged."),
         KeyFileError::NewerVersion => {
@@ -1201,6 +1261,7 @@ impl SimpleComponent for App {
             Some(&gettext("_Grand Comics Database…")),
             Some("win.catalogue"),
         );
+        menu.append(Some(&gettext("_Value a Collection…")), Some("win.values"));
         let about = gio::Menu::new();
         about.append(Some(&gettext("Pr_eferences")), Some("win.preferences"));
         about.append(
@@ -1239,6 +1300,20 @@ impl SimpleComponent for App {
             .use_underline(true)
             .build();
         header.pack_start(&review_button);
+        let books_button = gtk::Button::builder()
+            .label(gettext("_Books"))
+            .use_underline(true)
+            .tooltip_text(gettext("Back to looking up books"))
+            .build();
+        {
+            let sender = sender.clone();
+            books_button.connect_clicked(move |_| sender.input(AppMsg::ShowAdd));
+        }
+        let (values, values_problems) = Values::new(
+            &menu_button(&menu),
+            &books_button,
+            sender.input_sender().clone(),
+        );
 
         let stack = gtk::Stack::builder()
             .transition_type(gtk::StackTransitionType::Crossfade)
@@ -1248,6 +1323,7 @@ impl SimpleComponent for App {
         stack.add_named(&add.root, Some("add"));
         stack.add_named(&run_page.root, Some("run"));
         stack.add_named(&review.root, Some("review"));
+        stack.add_named(&values.root, Some("values"));
         let toasts = adw::ToastOverlay::new();
         let notice = adw::Banner::builder()
             .button_label(gettext("_Dismiss"))
@@ -1400,6 +1476,7 @@ impl SimpleComponent for App {
             run: None,
             review,
             review_button,
+            values,
             results,
             view: View::Add,
             pending: Vec::new(),
@@ -1418,6 +1495,7 @@ impl SimpleComponent for App {
         model.action("catalogue", || AppMsg::Catalogue);
         model.action("about", || AppMsg::ShowAbout);
         model.action("preferences", || AppMsg::Preferences);
+        model.action("values", || AppMsg::ShowValues);
         model.show_start();
         model.review.show_list(&model.results);
         if let Some(why) = unreadable {
@@ -1427,6 +1505,9 @@ impl SimpleComponent for App {
             ));
         }
         if let Some(why) = catalog_problem {
+            model.toast(&why);
+        }
+        for why in values_problems {
             model.toast(&why);
         }
         ComponentParts { model, widgets: () }
@@ -1515,6 +1596,7 @@ impl SimpleComponent for App {
                 self.unlock.entry.grab_focus();
             }
             AppMsg::CloseRequested => match self.run.as_ref().map_or(0, Run::lost_if_closed) {
+                0 if self.values.busy() => self.confirm_close_valuing(),
                 0 => self.close_now(),
                 lost => self.confirm_close(lost),
             },
@@ -1522,6 +1604,7 @@ impl SimpleComponent for App {
                 if let Some(run) = &self.run {
                     run.cancel();
                 }
+                self.values.cancel();
                 self.close_now();
             }
             AppMsg::Lock => {
@@ -1658,6 +1741,23 @@ impl SimpleComponent for App {
                 self.view = View::Review;
                 self.review.close_book();
                 self.show_work();
+            }
+            AppMsg::ShowValues => {
+                if !self.session.is_unlocked() {
+                    return;
+                }
+                self.view = View::Values;
+                self.show_work();
+            }
+            AppMsg::Values(msg) => {
+                let mut ctx = Ctx {
+                    window: &self.window,
+                    toasts: &self.toasts,
+                    client: &self.client,
+                    config: &self.config,
+                    session: &mut self.session,
+                };
+                self.values.update(msg, &mut ctx);
             }
             AppMsg::ShowAdd => {
                 self.view = if self.run.is_some() {
