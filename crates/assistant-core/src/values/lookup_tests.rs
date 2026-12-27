@@ -15,7 +15,7 @@ use crate::lookup::{
     Effort, Failure, LookupError, Provider, Reply, Research, ResearchRequest, SchemaRequest, Sites,
     Source, Spent,
 };
-use crate::model::{Confidence, Distribution, Grade, GradeType};
+use crate::model::{Binding, Category, Confidence, Distribution, Grade, GradeType};
 use crate::money::Picodollars;
 
 const PAGE: &str = "https://www.pricecharting.com/game/comic-books-astonishing-robot-tales/astonishing-robot-tales-7-1984";
@@ -147,12 +147,17 @@ fn facts() -> Facts {
         start_year: Some(1984),
         volume: None,
         publisher: "Atomic Age".into(),
+        category: Some(Category::Comic),
         number: "7".into(),
         cover_date: CoverDate::new(1984, Some(9)),
         variant: String::new(),
         printing: Some(1),
         distribution: Some(Distribution::Direct),
         published: None,
+        binding: None,
+        label: String::new(),
+        pedigree: String::new(),
+        book_condition: None,
         grade: Grade::parse("8.0"),
         grade_type: Some(GradeType::Raw),
         page_quality: Some("off_white_to_white"),
@@ -230,6 +235,7 @@ fn the_research_is_told_the_copy_and_reads_only_price_pages() {
          Series: Astonishing Robot Tales\n\
          Series began: 1984\n\
          Publisher: Atomic Age\n\
+         Kind of book: comic\n\
          Issue number: 7\n\
          Cover date: 1984-09\n\
          Printing: 1\n\
@@ -264,6 +270,45 @@ fn a_slab_is_said_to_be_one_and_gets_the_whole_page() {
     assert!(asked[0].user.contains("Condition: a CGC slab graded 9.4\n"));
     assert!(asked[0].system.contains("most valuable or oldest"));
     assert_eq!(asked[0].page_tokens, 100_000);
+}
+
+#[test]
+fn a_slab_s_label_and_pedigree_and_a_book_s_condition_are_told() {
+    let user = |facts: &Facts| {
+        let provider = Scripted::new(vec![researched(), priced(&[]), supported()]);
+        value_copy(
+            &provider,
+            facts,
+            Tier::A,
+            None,
+            &ValueSettings::of(Tier::A, facts, today()),
+            &AtomicBool::new(false),
+            &mut Spent::default(),
+        )
+        .unwrap();
+        provider.first_research()
+    };
+    let mut slab = facts();
+    slab.grade_type = Some(GradeType::Cbcs);
+    slab.label = "Restored".into();
+    slab.pedigree = "Mile Low".into();
+    let told = user(&slab);
+    assert!(
+        told.contains(
+            "Condition: a CBCS slab graded 8.0\nSlab label: Restored\nPedigree: Mile Low\n"
+        )
+    );
+
+    let mut book = facts();
+    book.category = Some(Category::CollectedEdition);
+    book.binding = Some(Binding::OversizedHardcover);
+    book.grade = None;
+    book.grade_type = None;
+    book.book_condition = Some("very_good");
+    let told = user(&book);
+    assert!(told.contains("Kind of book: collected edition\n"));
+    assert!(told.contains("Binding: oversized hardcover\n"));
+    assert!(told.contains("Condition: not graded; the owner calls its condition very good\n"));
 }
 
 #[test]

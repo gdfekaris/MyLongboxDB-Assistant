@@ -15,8 +15,8 @@ mod lookup_tests;
 mod tests;
 
 pub use collection::{
-    Collection, CollectionError, MAX_CSV_BYTES, OwnedCopy, PAGE_QUALITIES, RecordedValue, RowNote,
-    RowProblem, Signature, read_csv, read_export,
+    BOOK_CONDITIONS, Collection, CollectionError, MAX_CSV_BYTES, OwnedCopy, PAGE_QUALITIES,
+    RecordedValue, RowNote, RowProblem, Signature, read_csv, read_export,
 };
 pub use file::{
     Basis, MAX_SOURCE, VALUE_COLUMNS, ValueRow, ValuesFileError, dollars, source, write_values_file,

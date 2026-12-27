@@ -8,7 +8,7 @@ use super::*;
 use crate::date::Date;
 use crate::export::{COLUMNS, write_export};
 use crate::issue_number::IssueNumber;
-use crate::model::{Book, Category, Distribution, Grade, GradeType, Verification};
+use crate::model::{Binding, Book, Category, Distribution, Grade, GradeType, Verification};
 
 const ROBOT: &str = "0b7c2a52-3a0e-4f0e-9d1c-6f5a3d2b1c01";
 const ROCKET: &str = "0b7c2a52-3a0e-4f0e-9d1c-6f5a3d2b1c02";
@@ -98,6 +98,9 @@ fn a_copy_is_read_with_what_valuing_needs() {
         ("Grade", "9.4"),
         ("Grade Type", "cgc"),
         ("Page Quality", "off_white_to_white"),
+        ("Category", "comic"),
+        ("Label", "Qualified"),
+        ("Pedigree", "Mile Low"),
         ("Key Issue", "yes"),
         ("Key Reason", "First appearance of Tin Toy"),
     ]);
@@ -120,6 +123,47 @@ fn a_copy_is_read_with_what_valuing_needs() {
     assert!(copy.key);
     assert_eq!(copy.key_reason, "First appearance of Tin Toy");
     assert!(copy.is_slab());
+    assert_eq!(copy.category, Some(Category::Comic));
+    assert_eq!(
+        (copy.label.as_str(), copy.pedigree.as_str()),
+        ("Qualified", "Mile Low")
+    );
+    assert_eq!((copy.binding, copy.book_condition), (None, None));
+}
+
+#[test]
+fn a_collected_edition_is_read_with_its_binding_and_condition() {
+    let copy = one(&[
+        ("Copy ID", ROCKET),
+        ("Series", "Astonishing Robot Tales Omnibus"),
+        ("Category", "collected"),
+        ("Issue Number", "1"),
+        ("Binding", "oversized_hardcover"),
+        ("Book Condition", "like_new"),
+    ]);
+    assert_eq!(copy.category, Some(Category::CollectedEdition));
+    assert_eq!(copy.binding, Some(Binding::OversizedHardcover));
+    assert_eq!(copy.book_condition, Some("like_new"));
+    let facts = Facts::of(&copy);
+    assert_eq!(
+        (facts.category, facts.binding, facts.book_condition),
+        (copy.category, copy.binding, copy.book_condition)
+    );
+
+    let unread = read(&[&with(&[
+        ("Category", "poster"),
+        ("Binding", "spiral"),
+        ("Book Condition", "tatty"),
+    ])]);
+    let columns: Vec<_> = unread.notes.iter().map(|n| n.problem).collect();
+    assert_eq!(
+        columns,
+        [
+            RowProblem::Unread("Book Condition"),
+            RowProblem::Unread("Category"),
+            RowProblem::Unread("Binding"),
+        ]
+    );
 }
 
 #[test]

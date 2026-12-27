@@ -27,7 +27,7 @@ use crate::lookup::{
     Effort, LookupError, Provider, Research, ResearchRequest, SchemaRequest, Sites, Source, Spent,
     clean, cleaned, effort_note, notes, reply, source_index,
 };
-use crate::model::{Confidence, GradeType};
+use crate::model::{Category, Confidence, GradeType};
 use crate::money::parse_cents;
 
 use super::file::{Basis, dollars};
@@ -370,6 +370,17 @@ fn describe(facts: &Facts) -> String {
     );
     line("Volume", shown(facts.volume.map(|v| v.to_string())));
     line("Publisher", facts.publisher.clone());
+    line(
+        "Kind of book",
+        shown(facts.category.map(|c| {
+            match c {
+                Category::Comic => "comic",
+                Category::Magazine => "magazine",
+                Category::CollectedEdition => "collected edition",
+            }
+            .to_owned()
+        })),
+    );
     line("Issue number", facts.number.clone());
     line("Cover date", shown(facts.cover_date.map(|d| d.to_string())));
     line("Variant", facts.variant.clone());
@@ -382,21 +393,27 @@ fn describe(facts: &Facts) -> String {
         "This edition came out",
         shown(facts.published.map(|d| d.to_string())),
     );
+    line(
+        "Binding",
+        shown(facts.binding.map(|b| b.code().replace('_', " "))),
+    );
     let grade = facts.grade.map(|g| g.to_string());
-    let condition = match (facts.grade_type, grade) {
-        (Some(company), Some(grade)) if company.is_company() => {
+    let book = facts.book_condition.map(|c| c.replace('_', " "));
+    let condition = match (facts.grade_type, grade, book) {
+        (Some(company), Some(grade), _) if company.is_company() => {
             format!("a {} slab graded {grade}", company.code().to_uppercase())
         }
-        (Some(company), None) if company.is_company() => {
-            format!(
-                "a {} slab, its grade not recorded",
-                company.code().to_uppercase()
-            )
-        }
-        (_, Some(grade)) => format!("a raw copy, the owner's own grade estimate {grade}"),
-        (_, None) => "a raw copy, no grade recorded".to_owned(),
+        (Some(company), None, _) if company.is_company() => format!(
+            "a {} slab, its grade not recorded",
+            company.code().to_uppercase()
+        ),
+        (_, Some(grade), _) => format!("a raw copy, the owner's own grade estimate {grade}"),
+        (_, None, Some(book)) => format!("not graded; the owner calls its condition {book}"),
+        (_, None, None) => "a raw copy, no grade recorded".to_owned(),
     };
     line("Condition", condition);
+    line("Slab label", facts.label.clone());
+    line("Pedigree", facts.pedigree.clone());
     line(
         "Page quality",
         shown(facts.page_quality.map(|q| q.replace('_', " "))),

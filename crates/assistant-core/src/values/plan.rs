@@ -3,7 +3,7 @@
 //! one lookup can answer for.
 
 use crate::date::{CoverDate, Date, PartialDate};
-use crate::model::{Distribution, Grade, GradeType};
+use crate::model::{Binding, Category, Distribution, Grade, GradeType};
 
 use super::collection::OwnedCopy;
 
@@ -18,15 +18,20 @@ pub struct Facts {
     pub start_year: Option<u16>,
     pub volume: Option<u32>,
     pub publisher: String,
+    pub category: Option<Category>,
     pub number: String,
     pub cover_date: Option<CoverDate>,
     pub variant: String,
     pub printing: Option<u32>,
     pub distribution: Option<Distribution>,
     pub published: Option<PartialDate>,
+    pub binding: Option<Binding>,
     pub grade: Option<Grade>,
     pub grade_type: Option<GradeType>,
+    pub label: String,
+    pub pedigree: String,
     pub page_quality: Option<&'static str>,
+    pub book_condition: Option<&'static str>,
     pub key_reason: String,
 }
 
@@ -37,15 +42,20 @@ impl Facts {
             start_year: copy.start_year,
             volume: copy.volume,
             publisher: copy.publisher.clone(),
+            category: copy.category,
             number: copy.number.clone(),
             cover_date: copy.cover_date,
             variant: copy.variant.clone(),
             printing: copy.printing,
             distribution: copy.distribution,
             published: copy.published,
+            binding: copy.binding,
             grade: copy.grade,
             grade_type: copy.grade_type,
+            label: copy.label.clone(),
+            pedigree: copy.pedigree.clone(),
             page_quality: copy.page_quality,
+            book_condition: copy.book_condition,
             key_reason: copy.key_reason.clone(),
         }
     }

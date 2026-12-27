@@ -15,7 +15,7 @@ use uuid::Uuid;
 use crate::date::{CoverDate, Date, PartialDate};
 use crate::export::FORMULA_STARTS;
 use crate::lookup::clean;
-use crate::model::{Distribution, Grade, GradeType, Verification};
+use crate::model::{Binding, Category, Distribution, Grade, GradeType, Verification};
 use crate::money::parse_cents;
 
 /// The largest `collection.csv` read, the same limit MyLongboxDB's
@@ -31,6 +31,18 @@ const MAX_TEXT: usize = 500;
 /// The most signatures and recorded values kept for one copy.
 const MAX_SIGNATURES: usize = 50;
 const MAX_VALUES: usize = 1_000;
+
+/// Conditions of a collected edition as MyLongboxDB writes them, best
+/// to worst.
+pub const BOOK_CONDITIONS: [&str; 7] = [
+    "sealed",
+    "new",
+    "like_new",
+    "very_good",
+    "good",
+    "fair",
+    "poor",
+];
 
 /// Page qualities as MyLongboxDB writes them, best to worst.
 pub const PAGE_QUALITIES: [&str; 17] = [
@@ -154,6 +166,7 @@ pub struct OwnedCopy {
     pub start_year: Option<u16>,
     pub volume: Option<u32>,
     pub publisher: String,
+    pub category: Option<Category>,
     /// Empty for a book with no number.
     pub number: String,
     pub cover_date: Option<CoverDate>,
@@ -163,10 +176,18 @@ pub struct OwnedCopy {
     /// When this edition came out, where that is later than the issue:
     /// a facsimile or a reprint.
     pub published: Option<PartialDate>,
+    pub binding: Option<Binding>,
     pub grade: Option<Grade>,
     pub grade_type: Option<GradeType>,
+    /// What kind of label a slab carries, in the owner's words.
+    pub label: String,
+    /// The noted collection the copy once belonged to, if any.
+    pub pedigree: String,
     /// One of [`PAGE_QUALITIES`].
     pub page_quality: Option<&'static str>,
+    /// One of [`BOOK_CONDITIONS`]: how a collected edition is recorded,
+    /// in place of a grade.
+    pub book_condition: Option<&'static str>,
     pub key: bool,
     pub key_reason: String,
     pub signatures: Vec<Signature>,
@@ -253,21 +274,26 @@ struct Columns {
 }
 
 /// The columns kept. Every other column of the export is passed over.
-const READ: [&str; 18] = [
+const READ: [&str; 23] = [
     "Copy ID",
     "Series",
     "Start Year",
     "Volume",
     "Publisher",
+    "Category",
     "Issue Number",
     "Cover Date",
     "Variant",
     "Printing",
     "Distribution",
     "Published",
+    "Binding",
     "Grade",
     "Grade Type",
+    "Label",
+    "Pedigree",
     "Page Quality",
+    "Book Condition",
     "Key Issue",
     "Key Reason",
     "Signatures",
@@ -407,6 +433,15 @@ fn copy(
         .copied()
         .find(|q| *q == cell("Page Quality"));
     read("Page Quality", page_quality.is_some());
+    let book_condition = BOOK_CONDITIONS
+        .iter()
+        .copied()
+        .find(|c| *c == cell("Book Condition"));
+    read("Book Condition", book_condition.is_some());
+    let category = Category::from_code(cell("Category"));
+    read("Category", category.is_some());
+    let binding = Binding::from_code(cell("Binding"));
+    read("Binding", binding.is_some());
     let key = match cell("Key Issue") {
         "yes" => Some(true),
         "no" | "" => Some(false),
@@ -426,15 +461,20 @@ fn copy(
         start_year,
         volume,
         publisher: clean(cell("Publisher"), MAX_NAME),
+        category,
         number: clean(cell("Issue Number"), 64),
         cover_date: cover,
         variant: clean(cell("Variant"), MAX_NAME),
         printing,
         distribution,
         published,
+        binding,
         grade,
         grade_type,
+        label: clean(cell("Label"), MAX_NAME),
+        pedigree: clean(cell("Pedigree"), MAX_NAME),
         page_quality,
+        book_condition,
         key: key.unwrap_or(false),
         key_reason: clean(cell("Key Reason"), MAX_TEXT),
         signatures,
